@@ -188,8 +188,13 @@ class QuoridorEngine(QuoridorEngineInterface):
 
     def _preserves_paths(self, r: int, c: int, orientation: Orientation) -> bool:
         """Temporarily place the wall and verify BOTH players still have a path to goal."""
-        # TODO: Temporarily place wall edges and run BFS for both players
-        return True
+        self._add_wall_edges(r, c, orientation)
+        try:
+            p0_has_path = self.get_shortest_path_length(0) is not None
+            p1_has_path = self.get_shortest_path_length(1) is not None
+            return p0_has_path and p1_has_path
+        finally:
+            self._remove_wall_edges(r, c, orientation)
 
     def get_legal_wall_moves(self, player: Optional[int] = None) -> list[Move]:
         """Return all legal wall placements for the player."""
