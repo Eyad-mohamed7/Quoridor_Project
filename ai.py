@@ -18,6 +18,7 @@ class QuoridorAI:
         self._history = {}
         self._avoid = []
         self.nodes = self.depth = 0
+        self.hits = self.cutoffs = 0
         self.elapsed = 0
         self._deadline = float("inf")
 
@@ -35,22 +36,46 @@ class QuoridorAI:
         mobility = len(board.get_legal_pawn_moves(player)) - len(board.get_legal_pawn_moves(other))
         return 10 * paths + self.wall_weight * reserve + mobility
 
-    def _children(self, board, preferred=None):
-        # Select walls covering the opponent's next forward edge. Include
-        # every pawn move, even retreats needed to navigate a maze.
+    def _reset_search(self, table, ordered):
+        self.nodes = self.hits = self.cutoffs = 0
+        self._table = {} if table else None
+        self._ordered = ordered
+        self._killers = {}
+
+    @staticmethod
+    def _key(board):
+        state = board.get_snapshot()
+        return (state.current_player, tuple(state.pawns), tuple(state.walls_left),
+                tuple(sorted(state.placed_walls)))
+
+    def _children(self, board, preferred, depth):
         p = board.get_current_player()
         moves = list(board.get_legal_pawn_moves())
-        has_pawns = bool(moves)
-        if board.get_walls_left(p):
-            r, c = board.get_pawn_position(1 - p)
-            row = r - int(board.get_goal_row(1 - p) < r)
+        r, c = board.get_pawn_position(1 - p)
+        row = r - int(board.get_goal_row(1 - p) < r)
+        if not moves:
+            moves = list(board.get_legal_wall_moves())
+        elif board.get_walls_left(p):
+            # Cover the opponent's forward step. If already blocked, try
+            # cutting off the two lateral detours instead.
+            blocked = any(o == "H" and x == row and y in (c-1, c)
+                          for x, y, o in board.get_placed_walls())
             for col in (c - 1, c):
                 if 0 <= col < 8 and 0 <= row < 8:
-                    moves.append(Move.wall(row, col, "H"))
-        if not has_pawns:
-            moves = board.get_legal_wall_moves()
-        goal = board.get_goal_row(p)
-        moves.sort(key=lambda m: (m != preferred, m.kind != "pawn", abs(goal - m.row)))
+                    moves.append(Move.wall(row, col, "V" if blocked else "H"))
+
+        if self._ordered:
+            goal = board.get_goal_row(p)
+            danger = abs(board.get_goal_row(1-p) - r) == 1
+            killer = self._killers.get(depth)
+
+            def priority(m):
+                pawn = m.kind == "pawn"
+                return (not (pawn and m.row == goal), m != preferred,
+                        not (danger and not pawn), m != killer,
+                        not pawn, abs(goal - m.row))
+            moves.sort(key=priority)
+
         for move in moves:
             self._check()
             child = board.clone()
@@ -60,6 +85,32 @@ class QuoridorAI:
     def _search(self, board, depth, player, alpha, beta, prune, preferred=None, root=False):
         self._check()
         self.nodes += 1
+        if self._table is None or root:
+            return self._expand(board, depth, player, alpha, beta, prune, preferred, root)
+
+        # A score is reusable only at the same horizon. A cutoff gives a
+        # one-sided bound, so never return it as an exact value inside a window.
+        key = (self._key(board), depth)
+        entry = self._table.get(key)
+        if entry is not None:
+            self.hits += 1
+            value, move, flag = entry
+            if flag == "exact":
+                return value, move
+            if flag == "lower":
+                alpha = max(alpha, value)
+            else:
+                beta = min(beta, value)
+            if alpha >= beta:
+                return value, move
+        value, move = self._expand(board, depth, player, alpha, beta, prune, preferred, root)
+        flag = "upper" if value <= alpha else "lower" if value >= beta else "exact"
+        if depth == 0 or board.is_game_over() or not prune:
+            flag = "exact"
+        self._table[key] = (value, move, flag)
+        return value, move
+
+    def _expand(self, board, depth, player, alpha, beta, prune, preferred, root):
         if board.is_game_over():
             score = self.evaluate(board, player)
             return (score + depth if score > 0 else score - depth), None
@@ -68,7 +119,7 @@ class QuoridorAI:
         maximizing = board.get_current_player() == player
         best = float("-inf") if maximizing else float("inf")
         choice = None
-        for move, child in self._children(board, preferred):
+        for move, child in self._children(board, preferred, depth):
             if root and move in self._avoid and not child.is_game_over():
                 continue
             value, _ = self._search(child, depth - 1, player, alpha, beta, prune)
@@ -79,13 +130,16 @@ class QuoridorAI:
             else:
                 beta = min(beta, best)
             if prune and alpha >= beta:
+                self.cutoffs += 1
+                if self._ordered:
+                    self._killers[depth] = move
                 break
         if choice is None:
             return self.evaluate(board, player), None
         return best, choice
 
-    def fixed_search(self, board, depth=3, prune=False):
-        self.nodes = 0
+    def fixed_search(self, board, depth=3, prune=False, table=False, ordered=False):
+        self._reset_search(table, ordered)
         self._deadline = float("inf")
         result = self._search(board, depth, board.get_current_player(),
                               -float("inf"), float("inf"), prune)
@@ -121,7 +175,8 @@ class QuoridorAI:
             state = engine.get_snapshot()
             if state.turn_count < 2:
                 self._history.clear()
-            key = (p, state.pawns, state.walls_left, state.placed_walls)
+            self._reset_search(True, True)
+            key = self._key(engine)
             self._avoid = self._history.setdefault(key, [])
             best = fallback
             try:
