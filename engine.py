@@ -3,17 +3,22 @@ engine.py - MEMBER 1: GAME ENGINE, RULES & PATH-FINDING
 =======================================================
 Simple, clean implementation of the 2-player Quoridor ruleset
 for CSE472s (Fall 2026), following contracts.py.
+
+Bonus features supported:
+  - Custom board sizes and wall counts
+  - Undo and redo move history
+  - Game state saving and loading (JSON)
 """
 
 from __future__ import annotations
 
+import json
 from collections import deque
-from typing import Optional
+from typing import Any, Optional
 
 from contracts import (
     BOARD_SIZE,
     INITIAL_WALLS,
-    WALL_GRID_SIZE,
     BoardSnapshot,
     Move,
     Orientation,
@@ -23,27 +28,61 @@ from contracts import (
 # The 4 orthogonal movement directions: up, down, left, right
 DIRECTIONS = ((-1, 0), (1, 0), (0, -1), (0, 1))
 
+# History entry: (move, previous_pawn_pos_or_None, previous_winner)
+HistoryEntry = tuple[Move, Optional[tuple[int, int]], Optional[int]]
+
 
 class QuoridorEngine(QuoridorEngineInterface):
     """Complete 2-player Quoridor rules engine with BFS path-rule validation."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        board_size: int = BOARD_SIZE,
+        initial_walls: int = INITIAL_WALLS,
+    ) -> None:
+        self._validate_config(board_size, initial_walls)
+        self._board_size: int = board_size
+        self._wall_grid_size: int = board_size - 1
+        self._initial_walls: int = initial_walls
+        self.reset()
+
+    def _validate_config(self, board_size: int, initial_walls: int) -> None:
+        if board_size < 3:
+            raise ValueError("Board size must be at least 3.")
+        if initial_walls < 0:
+            raise ValueError("Initial wall count cannot be negative.")
+
+    def configure(self, board_size: int, initial_walls: int) -> None:
+        """Update board size and wall count, then reset the game."""
+        self._validate_config(board_size, initial_walls)
+        self._board_size = board_size
+        self._wall_grid_size = board_size - 1
+        self._initial_walls = initial_walls
         self.reset()
 
     def reset(self) -> None:
-        """Reset board to starting positions and 10 walls per player."""
-        self._pawns: list[tuple[int, int]] = [(0, 4), (8, 4)]
-        self._walls_left: list[int] = [INITIAL_WALLS, INITIAL_WALLS]
+        """Reset board to starting positions and configured wall counts."""
+        start_col = self._board_size // 2
+        self._pawns: list[tuple[int, int]] = [
+            (0, start_col),
+            (self._board_size - 1, start_col),
+        ]
+        self._walls_left: list[int] = [self._initial_walls, self._initial_walls]
         self._placed_walls: set[tuple[int, int, Orientation]] = set()
         # Stores both (a, b) and (b, a) for every wall-blocked step between adjacent cells
         self._blocked_edges: set[tuple[tuple[int, int], tuple[int, int]]] = set()
         self._current_player: int = 0
         self._winner: Optional[int] = None
         self._turn_count: int = 0
+        self._history: list[HistoryEntry] = []
+        self._redo_stack: list[Move] = []
 
     def clone(self) -> "QuoridorEngine":
         """Return a fast, independent copy of the current game state."""
         copy = QuoridorEngine.__new__(QuoridorEngine)
+        copy._board_size = self._board_size
+        copy._wall_grid_size = self._wall_grid_size
+        copy._initial_walls = self._initial_walls
         copy._pawns = list(self._pawns)
         copy._walls_left = list(self._walls_left)
         copy._placed_walls = set(self._placed_walls)
@@ -51,11 +90,19 @@ class QuoridorEngine(QuoridorEngineInterface):
         copy._current_player = self._current_player
         copy._winner = self._winner
         copy._turn_count = self._turn_count
+        copy._history = list(self._history)
+        copy._redo_stack = list(self._redo_stack)
         return copy
 
     # ------------------------------------------------------------------
     # Basic Getters
     # ------------------------------------------------------------------
+    def get_board_size(self) -> int:
+        return self._board_size
+
+    def get_initial_walls(self) -> int:
+        return self._initial_walls
+
     def get_current_player(self) -> int:
         return self._current_player
 
@@ -63,7 +110,7 @@ class QuoridorEngine(QuoridorEngineInterface):
         return self._pawns[player]
 
     def get_goal_row(self, player: int) -> int:
-        return BOARD_SIZE - 1 if player == 0 else 0
+        return self._board_size - 1 if player == 0 else 0
 
     def get_walls_left(self, player: int) -> int:
         return self._walls_left[player]
@@ -91,8 +138,8 @@ class QuoridorEngine(QuoridorEngineInterface):
     # Helper Methods (Board & Wall Geometry)
     # ------------------------------------------------------------------
     def _in_bounds(self, r: int, c: int) -> bool:
-        """Check if (r, c) is a valid square on the 9x9 board."""
-        return 0 <= r < BOARD_SIZE and 0 <= c < BOARD_SIZE
+        """Check if (r, c) is a valid square on the board."""
+        return 0 <= r < self._board_size and 0 <= c < self._board_size
 
     def _is_edge_blocked(self, a: tuple[int, int], b: tuple[int, int]) -> bool:
         """Check if a wall blocks moving directly between adjacent squares a and b."""
@@ -168,7 +215,7 @@ class QuoridorEngine(QuoridorEngineInterface):
     # ------------------------------------------------------------------
     def _wall_geometrically_valid(self, r: int, c: int, orientation: Orientation) -> bool:
         """Check wall is in bounds and does not duplicate, cross, or overlap another wall."""
-        if not (0 <= r < WALL_GRID_SIZE and 0 <= c < WALL_GRID_SIZE):
+        if not (0 <= r < self._wall_grid_size and 0 <= c < self._wall_grid_size):
             return False
 
         # 1. Exact duplicate or crossing at the same center point
@@ -206,8 +253,8 @@ class QuoridorEngine(QuoridorEngineInterface):
             return []
 
         moves: list[Move] = []
-        for r in range(WALL_GRID_SIZE):
-            for c in range(WALL_GRID_SIZE):
+        for r in range(self._wall_grid_size):
+            for c in range(self._wall_grid_size):
                 for orient in ("H", "V"):
                     if self._wall_geometrically_valid(r, c, orient) and self._preserves_paths(r, c, orient):
                         moves.append(Move.wall(r, c, orient))
@@ -233,13 +280,14 @@ class QuoridorEngine(QuoridorEngineInterface):
 
         return False
 
-    def apply_move(self, move: Move) -> bool:
-        """Validate and apply a move, check for a winner, and switch turns."""
-        if not self.is_valid_move(move):
-            return False
-
+    def _execute_move(self, move: Move, clear_redo: bool) -> None:
+        """Apply an already-validated move and record it for undo/redo."""
         p = self._current_player
+        prev_winner = self._winner
+        prev_pawn_pos: Optional[tuple[int, int]] = None
+
         if move.kind == "pawn":
+            prev_pawn_pos = self._pawns[p]
             self._pawns[p] = (move.row, move.col)
             if move.row == self.get_goal_row(p):
                 self._winner = p
@@ -249,9 +297,187 @@ class QuoridorEngine(QuoridorEngineInterface):
             self._add_wall_edges(move.row, move.col, move.orientation)
             self._walls_left[p] -= 1
 
+        self._history.append((move, prev_pawn_pos, prev_winner))
+        if clear_redo:
+            self._redo_stack.clear()
+
         self._turn_count += 1
         self._current_player = 1 - p
+
+    def apply_move(self, move: Move) -> bool:
+        """Validate and apply a move, check for a winner, and switch turns."""
+        if not self.is_valid_move(move):
+            return False
+        self._execute_move(move, clear_redo=True)
         return True
+
+    # ------------------------------------------------------------------
+    # Bonus: Undo & Redo
+    # ------------------------------------------------------------------
+    def can_undo(self) -> bool:
+        """Return True if at least one move can be undone."""
+        return len(self._history) > 0
+
+    def can_redo(self) -> bool:
+        """Return True if at least one undone move can be redone."""
+        return len(self._redo_stack) > 0
+
+    def undo(self) -> bool:
+        """Undo the most recent move. Returns True if a move was undone."""
+        if not self._history:
+            return False
+
+        move, prev_pawn_pos, prev_winner = self._history.pop()
+        self._current_player = 1 - self._current_player
+        p = self._current_player
+
+        if move.kind == "pawn":
+            assert prev_pawn_pos is not None
+            self._pawns[p] = prev_pawn_pos
+        else:
+            assert move.orientation is not None
+            self._placed_walls.remove((move.row, move.col, move.orientation))
+            self._remove_wall_edges(move.row, move.col, move.orientation)
+            self._walls_left[p] += 1
+
+        self._winner = prev_winner
+        self._turn_count -= 1
+        self._redo_stack.append(move)
+        return True
+
+    def redo(self) -> bool:
+        """Redo the most recently undone move. Returns True if a move was redone."""
+        if not self._redo_stack:
+            return False
+
+        move = self._redo_stack.pop()
+        self._execute_move(move, clear_redo=False)
+        return True
+
+    # ------------------------------------------------------------------
+    # Bonus: Game State Save & Load (JSON)
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _move_to_dict(move: Move) -> dict[str, Any]:
+        return {
+            "kind": move.kind,
+            "row": move.row,
+            "col": move.col,
+            "orientation": move.orientation,
+        }
+
+    @staticmethod
+    def _move_from_dict(data: dict[str, Any]) -> Move:
+        return Move(
+            kind=data["kind"],
+            row=int(data["row"]),
+            col=int(data["col"]),
+            orientation=data.get("orientation"),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize the full game state (including undo/redo stacks) to a dictionary."""
+        return {
+            "board_size": self._board_size,
+            "initial_walls": self._initial_walls,
+            "pawns": [[r, c] for r, c in self._pawns],
+            "walls_left": list(self._walls_left),
+            "placed_walls": [[r, c, orient] for r, c, orient in self.get_placed_walls()],
+            "current_player": self._current_player,
+            "winner": self._winner,
+            "turn_count": self._turn_count,
+            "history": [
+                {
+                    "move": self._move_to_dict(mv),
+                    "prev_pawn_pos": list(prev_pos) if prev_pos is not None else None,
+                    "prev_winner": prev_win,
+                }
+                for mv, prev_pos, prev_win in self._history
+            ],
+            "redo_stack": [self._move_to_dict(mv) for mv in self._redo_stack],
+        }
+
+    def load_from_dict(self, data: dict[str, Any]) -> None:
+        """Validate and restore full game state from a dictionary."""
+        board_size = int(data["board_size"])
+        initial_walls = int(data["initial_walls"])
+        self._validate_config(board_size, initial_walls)
+
+        pawns_raw = data["pawns"]
+        walls_left_raw = data["walls_left"]
+        if len(pawns_raw) != 2 or len(walls_left_raw) != 2:
+            raise ValueError("Saved state must contain exactly 2 players.")
+
+        pawns = [(int(p[0]), int(p[1])) for p in pawns_raw]
+        if pawns[0] == pawns[1]:
+            raise ValueError("Pawns cannot occupy the same square.")
+        for r, c in pawns:
+            if not (0 <= r < board_size and 0 <= c < board_size):
+                raise ValueError(f"Pawn position {(r, c)} is out of bounds.")
+
+        walls_left = [int(w) for w in walls_left_raw]
+        if any(w < 0 for w in walls_left):
+            raise ValueError("Remaining walls cannot be negative.")
+
+        current_player = int(data["current_player"])
+        if current_player not in (0, 1):
+            raise ValueError("current_player must be 0 or 1.")
+
+        winner = data.get("winner")
+        if winner is not None and winner not in (0, 1):
+            raise ValueError("winner must be None, 0, or 1.")
+
+        # Build a temporary engine to validate all walls and path rules safely
+        temp = QuoridorEngine(board_size=board_size, initial_walls=initial_walls)
+        temp._pawns = pawns
+        temp._walls_left = walls_left
+        temp._current_player = current_player
+        temp._winner = winner
+        temp._turn_count = int(data.get("turn_count", 0))
+
+        for entry in data.get("placed_walls", []):
+            wr, wc, orient = int(entry[0]), int(entry[1]), entry[2]
+            if orient not in ("H", "V") or not temp._wall_geometrically_valid(wr, wc, orient):
+                raise ValueError(f"Invalid wall in saved state: {(wr, wc, orient)}")
+            temp._placed_walls.add((wr, wc, orient))
+            temp._add_wall_edges(wr, wc, orient)
+
+        if temp.get_shortest_path_length(0) is None or temp.get_shortest_path_length(1) is None:
+            raise ValueError("Saved board violates the path rule.")
+
+        for item in data.get("history", []):
+            mv = self._move_from_dict(item["move"])
+            prev_pos_raw = item.get("prev_pawn_pos")
+            prev_pos = (int(prev_pos_raw[0]), int(prev_pos_raw[1])) if prev_pos_raw is not None else None
+            temp._history.append((mv, prev_pos, item.get("prev_winner")))
+
+        for item in data.get("redo_stack", []):
+            temp._redo_stack.append(self._move_from_dict(item))
+
+        # Validation succeeded -> commit state to self
+        self._board_size = temp._board_size
+        self._wall_grid_size = temp._wall_grid_size
+        self._initial_walls = temp._initial_walls
+        self._pawns = temp._pawns
+        self._walls_left = temp._walls_left
+        self._placed_walls = temp._placed_walls
+        self._blocked_edges = temp._blocked_edges
+        self._current_player = temp._current_player
+        self._winner = temp._winner
+        self._turn_count = temp._turn_count
+        self._history = temp._history
+        self._redo_stack = temp._redo_stack
+
+    def save_game(self, filepath: str) -> None:
+        """Save the current game state to a JSON file."""
+        with open(filepath, "w", encoding="utf-8") as f:
+            json.dump(self.to_dict(), f, indent=2)
+
+    def load_game(self, filepath: str) -> None:
+        """Load a saved game state from a JSON file."""
+        with open(filepath, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        self.load_from_dict(data)
 
     # ------------------------------------------------------------------
     # Shortest Path (BFS)
