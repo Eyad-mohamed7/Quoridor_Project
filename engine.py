@@ -149,9 +149,17 @@ class QuoridorEngine(QuoridorEngineInterface):
                 moves.append(Move.pawn(nr, nc))
                 continue
 
-            # Case 2: Adjacent square has the opponent
-            # TODO: Implement straight and diagonal jumping in upcoming commits
-            continue
+            # Case 2: Adjacent square has the opponent -> try straight jump
+            jr, jc = nr + dr, nc + dc
+            if self._in_bounds(jr, jc) and not self._is_edge_blocked((nr, nc), (jr, jc)):
+                moves.append(Move.pawn(jr, jc))
+            else:
+                # Case 3: Straight jump blocked by wall or board edge -> diagonal jumps
+                side_dirs = ((0, -1), (0, 1)) if dr != 0 else ((-1, 0), (1, 0))
+                for sdr, sdc in side_dirs:
+                    sr, sc = nr + sdr, nc + sdc
+                    if self._in_bounds(sr, sc) and not self._is_edge_blocked((nr, nc), (sr, sc)):
+                        moves.append(Move.pawn(sr, sc))
 
         return moves
 
