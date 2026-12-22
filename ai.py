@@ -10,11 +10,13 @@ WIN = 100000
 class QuoridorAI:
     """One instance per player. Easy is the greedy pawn policy."""
 
-    def __init__(self, difficulty="easy", seed=None, wall_weight=3, max_depth=4):
+    def __init__(self, difficulty="easy", seed=None, wall_weight=3, max_depth=5):
         self.difficulty = difficulty.lower()
         self.rng = Random(seed)
         self.wall_weight = wall_weight
         self.max_depth = max_depth
+        self._history = {}
+        self._avoid = []
         self.nodes = self.depth = 0
         self.elapsed = 0
         self._deadline = float("inf")
@@ -38,13 +40,14 @@ class QuoridorAI:
         # every pawn move, even retreats needed to navigate a maze.
         p = board.get_current_player()
         moves = list(board.get_legal_pawn_moves())
+        has_pawns = bool(moves)
         if board.get_walls_left(p):
             r, c = board.get_pawn_position(1 - p)
             row = r - int(board.get_goal_row(1 - p) < r)
             for col in (c - 1, c):
                 if 0 <= col < 8 and 0 <= row < 8:
                     moves.append(Move.wall(row, col, "H"))
-        if not moves:
+        if not has_pawns:
             moves = board.get_legal_wall_moves()
         goal = board.get_goal_row(p)
         moves.sort(key=lambda m: (m != preferred, m.kind != "pawn", abs(goal - m.row)))
@@ -54,7 +57,7 @@ class QuoridorAI:
             if child.apply_move(move):
                 yield move, child
 
-    def _search(self, board, depth, player, alpha, beta, prune, preferred=None):
+    def _search(self, board, depth, player, alpha, beta, prune, preferred=None, root=False):
         self._check()
         self.nodes += 1
         if board.is_game_over():
@@ -66,6 +69,8 @@ class QuoridorAI:
         best = float("-inf") if maximizing else float("inf")
         choice = None
         for move, child in self._children(board, preferred):
+            if root and move in self._avoid and not child.is_game_over():
+                continue
             value, _ = self._search(child, depth - 1, player, alpha, beta, prune)
             if (value > best if maximizing else value < best):
                 best, choice = value, move
@@ -112,18 +117,28 @@ class QuoridorAI:
                 raise ValueError(f"Unknown difficulty: {level}")
             # Leave headroom for the last engine operation and scheduling.
             self._deadline = start + 1.85
+            # Avoid playing the same action forever in a repeated position.
+            state = engine.get_snapshot()
+            if state.turn_count < 2:
+                self._history.clear()
+            key = (p, state.pawns, state.walls_left, state.placed_walls)
+            self._avoid = self._history.setdefault(key, [])
             best = fallback
             try:
                 for depth in range(1, self.max_depth + 1):
                     score, move = self._search(engine, depth, p, -float("inf"),
-                                               float("inf"), True, best)
+                                               float("inf"), True, best, root=True)
                     self._check()
-                    best = move or best
+                    if move is None:
+                        self._avoid.clear()
+                        break
+                    best = move
                     self.depth = depth
                     if abs(score) >= WIN:
                         break
             except TimeoutError:
                 pass
+            self._avoid.append(best)
             return best
         finally:
             self.elapsed = perf_counter() - start

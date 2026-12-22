@@ -1,6 +1,146 @@
-"""
+"""Run with Python 3.10+ using only the standard library."""
+import argparse
+import csv
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+from random import Random
+from statistics import mean
 
-Owner: Member 2 ONLY
+from ai import QuoridorAI
+
+PAIRS = [("easy", "medium"), ("easy", "hard"), ("medium", "hard"),
+         ("hard", "random"), ("hard", "greedy")]
 
 
-"""
+def opening(stub, seed):
+    if stub:
+        from stubs import StubQuoridorEngine as Engine
+    else:
+        from engine import QuoridorEngine as Engine
+    board = Engine()
+    rng = Random(seed)
+    # Use a standard start for the first pair, then two seeded wall placements.
+    if seed:
+        for _ in range(2):
+            assert_move(board, rng.choice(board.get_legal_wall_moves()))
+    return board
+
+
+def assert_move(board, move):
+    if move is None or not board.apply_move(move):
+        raise RuntimeError(f"Invalid AI action {move}")
+
+
+def play(job):
+    pair, game, stub = job
+    seed = game // 2
+    board = opening(stub, seed)
+    names = pair[::-1] if game % 2 else pair
+    agents = [QuoridorAI(name, game * 2 + i) for i, name in enumerate(names)]
+    depths, seconds = [], []
+    for ply in range(1, 151):
+        agent = agents[board.get_current_player()]
+        move = agent.choose_move(board)
+        if agent.difficulty == "hard":
+            depths.append(agent.depth)
+            seconds.append(agent.elapsed)
+        assert_move(board, move)
+        if board.is_game_over():
+            break
+    winner = names[board.get_winner()] if board.is_game_over() else "draw"
+    return dict(match="-".join(pair), game=game, opening=seed, first=names[0],
+                winner=winner, plies=ply, hard_moves=len(depths), depth_sum=sum(depths),
+                seconds=sum(seconds), slowest=max(seconds, default=0),
+                late=sum(s >= 2 for s in seconds))
+
+
+def save(folder, name, rows):
+    with (folder / (name + ".csv")).open("w", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=rows[0])
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def run(args):
+    out = Path(args.output)
+    out.mkdir(exist_ok=True, parents=True)
+    jobs = [(pair, game, args.stub_engine) for pair in PAIRS for game in range(args.games)]
+    with ProcessPoolExecutor(args.workers) as pool:
+        games = list(pool.map(play, jobs))
+    save(out, "games", games)
+    results = []
+    for a, b in PAIRS:
+        group = [g for g in games if g["match"] == f"{a}-{b}"]
+        wins = [g["winner"] for g in group]
+        results.append(dict(match=f"{a}-{b}", wins=wins.count(a), losses=wins.count(b),
+                            draws=wins.count("draw"), win_pct=100 * wins.count(a) / len(group)))
+    save(out, "results", results)
+    positions = []
+    ai = QuoridorAI()
+    for seed in range(args.positions):
+        board = opening(args.stub_engine, seed)
+        score, move = ai.fixed_search(board)
+        plain = ai.nodes
+        if ai.fixed_search(board, prune=True) != (score, move):
+            raise RuntimeError("Pruning changed the decision")
+        positions.append(dict(seed=seed, plain=plain, pruned=ai.nodes))
+    save(out, "positions", positions)
+    count = sum(g["hard_moves"] for g in games)
+    summary = dict(engine="stub" if args.stub_engine else "real",
+                   plain=mean(p["plain"] for p in positions),
+                   pruned=mean(p["pruned"] for p in positions),
+                   hard_moves=count, depth=sum(g["depth_sum"] for g in games) / count,
+                   seconds=sum(g["seconds"] for g in games) / count,
+                   maximum=max(g["slowest"] for g in games), late=sum(g["late"] for g in games))
+    save(out, "summary", [summary])
+    charts(out, results, summary)
+    print(results, summary)
+
+
+def charts(folder, results, stats):
+    """Standalone vector charts for the report, no plotting dependencies."""
+    def plot(name, title, rows, scale):
+        height = 90 + 44 * len(rows)
+        svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="700" height="{height}" '
+               f'viewBox="0 0 700 {height}" font-family="Arial" fill="#193049">',
+               '<rect width="100%" height="100%" fill="#f6f9fc"/>',
+               f'<text x="22" y="32" font-size="21" font-weight="bold">{title}</text>',
+               f'<text x="22" y="55" font-size="14">Engine: {stats["engine"]}</text>']
+        for i, (label, value) in enumerate(rows):
+            y = 92 + i * 44
+            svg.extend([f'<text x="22" y="{y}">{label}</text>',
+                        f'<rect x="225" y="{y-17}" width="370" height="22" fill="#dfe8ef"/>',
+                        f'<rect x="225" y="{y-17}" width="{370*value/scale}" height="22" fill="#087b77"/>',
+                        f'<text x="615" y="{y}">{value:.2f}</text>'])
+        (folder / (name + ".svg")).write_text("\n".join(svg + ["</svg>"]), encoding="utf8")
+
+    rows = []
+    for result in results:
+        a, b = result["match"].split("-")
+        total = sum(result[k] for k in ("wins", "losses", "draws"))
+        if a != "hard":
+            a, b = b, a
+            rate = 100 * result["losses"] / total
+        else:
+            rate = result["win_pct"]
+        rows.append((f"{a.title()} vs {b.title()}", rate))
+    plot("wins", "Win rate of the first named agent (%)", rows, 100)
+    plot("nodes", "Mean nodes visited at depth 3",
+         [("Minimax", stats["plain"]), ("Alpha-beta", stats["pruned"])], stats["plain"])
+    plot("depth", "Mean completed depth per Hard move (plies)",
+         [("Hard", stats["depth"])], 5)
+
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--stub-engine", action="store_true")
+    parser.add_argument("--games", type=int, default=50)
+    parser.add_argument("--positions", type=int, default=20)
+    parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--output", default="results")
+    options = parser.parse_args()
+    if min(options.games, options.positions, options.workers) < 1:
+        parser.error("Counts must be positive")
+    run(options)
+
