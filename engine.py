@@ -171,9 +171,19 @@ class QuoridorEngine(QuoridorEngineInterface):
         if not (0 <= r < WALL_GRID_SIZE and 0 <= c < WALL_GRID_SIZE):
             return False
 
-        # TODO: Add crossing and overlap validation in next commit
-        if (r, c, orientation) in self._placed_walls:
+        # 1. Exact duplicate or crossing at the same center point
+        other: Orientation = "V" if orientation == "H" else "H"
+        if (r, c, orientation) in self._placed_walls or (r, c, other) in self._placed_walls:
             return False
+
+        # 2. Half-overlapping with a neighboring wall of the same orientation
+        if orientation == "H":
+            if (r, c - 1, "H") in self._placed_walls or (r, c + 1, "H") in self._placed_walls:
+                return False
+        else:
+            if (r - 1, c, "V") in self._placed_walls or (r + 1, c, "V") in self._placed_walls:
+                return False
+
         return True
 
     def _preserves_paths(self, r: int, c: int, orientation: Orientation) -> bool:
