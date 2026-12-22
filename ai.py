@@ -1,4 +1,7 @@
-"""Move selection for the two-player game."""
+"""Move selection for the two-player game.
+
+Maintained by AbdullaMahfouz7.
+"""
 
 from math import inf
 from random import Random

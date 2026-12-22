@@ -1,4 +1,7 @@
-"""Play headless matches and compare search methods on the same boards."""
+"""Play headless matches and compare search methods on the same boards.
+
+Maintained by AbdullaMahfouz7.
+"""
 
 import argparse
 import csv
