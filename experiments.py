@@ -61,9 +61,52 @@ def save(folder, name, rows):
         writer.writerows(rows)
 
 
+VARIANTS = [("Plain alpha-beta", False, False), ("Table", True, False),
+            ("Ordering", False, True), ("Both", True, True)]
+
+
+def compare(args, out):
+    """Rotate run order and start with empty caches on every trial."""
+    from time import perf_counter
+    trials = []
+    for seed in range(args.positions):
+        board = opening(args.stub_engine, seed)
+        greedy = QuoridorAI("greedy", seed)
+        for _ in range(seed % 12):
+            assert_move(board, greedy.choose_move(board))
+        expected = None
+        for repeat in range(3):
+            offset = (seed + repeat) % len(VARIANTS)
+            for name, table, ordered in VARIANTS[offset:] + VARIANTS[:offset]:
+                agent = QuoridorAI()
+                start = perf_counter()
+                score, move = agent.fixed_search(board, 5, True, table, ordered)
+                ms = (perf_counter() - start) * 1000
+                if expected is None:
+                    expected = score
+                if score != expected or not board.is_valid_move(move):
+                    raise RuntimeError(f"Invalid result for {name} on seed {seed}")
+                trials.append(dict(seed=seed, repeat=repeat, variant=name, depth=agent.depth,
+                                   score=score, move=str(move), nodes=agent.nodes,
+                                   hits=agent.hits, cutoffs=agent.cutoffs, ms=ms))
+    save(out, "bonus_trials", trials)
+    averages = []
+    for name, _, _ in VARIANTS:
+        group = [t for t in trials if t["variant"] == name]
+        averages.append(dict(variant=name, **{k: mean(t[k] for t in group)
+                            for k in ("depth", "nodes", "hits", "cutoffs", "ms")}))
+    save(out, "bonus", averages)
+    charts(out, [], {"engine": "stub" if args.stub_engine else "real"}, averages)
+    print(averages)
+
+
+
 def run(args):
     out = Path(args.output)
     out.mkdir(exist_ok=True, parents=True)
+    compare(args, out)
+    if args.bonus_only:
+        return
     jobs = [(pair, game, args.stub_engine) for pair in PAIRS for game in range(args.games)]
     with ProcessPoolExecutor(args.workers) as pool:
         games = list(pool.map(play, jobs))
@@ -97,7 +140,7 @@ def run(args):
     print(results, summary)
 
 
-def charts(folder, results, stats):
+def charts(folder, results, stats, bonus=None):
     """Standalone vector charts for the report, no plotting dependencies."""
     def plot(name, title, rows, scale):
         height = 90 + 44 * len(rows)
@@ -114,6 +157,11 @@ def charts(folder, results, stats):
                         f'<text x="615" y="{y}">{value:.2f}</text>'])
         (folder / (name + ".svg")).write_text("\n".join(svg + ["</svg>"]), encoding="utf8")
 
+    if bonus:
+        for key, title in (("nodes", "Mean nodes per search"), ("ms", "Mean search time (ms)")):
+            plot("bonus_" + key, title + " at depth 5",
+                 [(r["variant"], r[key]) for r in bonus], max(r[key] for r in bonus))
+        return
     rows = []
     for result in results:
         a, b = result["match"].split("-")
@@ -139,8 +187,10 @@ if __name__ == "__main__":
     parser.add_argument("--positions", type=int, default=20)
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--output", default="results")
+    parser.add_argument("--bonus-only", action="store_true")
     options = parser.parse_args()
     if min(options.games, options.positions, options.workers) < 1:
         parser.error("Counts must be positive")
     run(options)
+
 
