@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="134" viewBox="0 0 700 134" font-family="Arial" fill="#193049">
+<rect width="100%" height="100%" fill="#f6f9fc"/>
+<text x="22" y="32" font-size="21" font-weight="bold">Mean completed depth per Hard move (plies)</text>
+<text x="22" y="55" font-size="14">Engine: real</text>
+<text x="22" y="92">Hard</text>
+<rect x="225" y="75" width="370" height="22" fill="#dfe8ef"/>
+<rect x="225" y="75" width="351.61106760636915" height="22" fill="#087b77"/>
+<text x="615" y="92">4.75</text>
+</svg>

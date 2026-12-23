@@ -1,0 +1,6 @@
+match,wins,losses,draws,win_pct
+easy-medium,2,48,0,4.0
+easy-hard,4,46,0,8.0
+medium-hard,22,28,0,44.0
+hard-random,50,0,0,100.0
+hard-greedy,48,2,0,96.0

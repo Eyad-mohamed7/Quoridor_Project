@@ -1,0 +1,241 @@
+seed,repeat,variant,depth,score,move,nodes,hits,cutoffs,ms
+0,0,Plain alpha-beta,5,10,"Move(kind='pawn', row=1, col=4, orientation=None)",390,0,80,64.3660998903215
+0,0,Table,5,10,"Move(kind='pawn', row=1, col=4, orientation=None)",356,57,70,61.818300280719995
+0,0,Ordering,5,10,"Move(kind='pawn', row=1, col=4, orientation=None)",322,0,67,79.99420026317239
+0,0,Both,5,10,"Move(kind='pawn', row=1, col=4, orientation=None)",290,45,57,41.896600276231766
+0,1,Table,5,10,"Move(kind='pawn', row=1, col=4, orientation=None)",356,57,70,54.42900024354458
+0,1,Ordering,5,10,"Move(kind='pawn', row=1, col=4, orientation=None)",322,0,67,59.17049990966916
+0,1,Both,5,10,"Move(kind='pawn', row=1, col=4, orientation=None)",290,45,57,43.81710011512041
+0,1,Plain alpha-beta,5,10,"Move(kind='pawn', row=1, col=4, orientation=None)",390,0,80,63.51449992507696
+0,2,Ordering,5,10,"Move(kind='pawn', row=1, col=4, orientation=None)",322,0,67,51.98749992996454
+0,2,Both,5,10,"Move(kind='pawn', row=1, col=4, orientation=None)",290,45,57,40.790699888020754
+0,2,Plain alpha-beta,5,10,"Move(kind='pawn', row=1, col=4, orientation=None)",390,0,80,64.27810015156865
+0,2,Table,5,10,"Move(kind='pawn', row=1, col=4, orientation=None)",356,57,70,51.398000214248896
+1,0,Table,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",647,121,118,91.21990017592907
+1,0,Ordering,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",407,0,91,64.70130011439323
+1,0,Both,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",366,48,78,51.27940000966191
+1,0,Plain alpha-beta,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",750,0,135,123.40190028771758
+1,1,Ordering,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",407,0,91,64.84979996457696
+1,1,Both,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",366,48,78,53.54860005900264
+1,1,Plain alpha-beta,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",750,0,135,132.6370001770556
+1,1,Table,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",647,121,118,97.19400014728308
+1,2,Both,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",366,48,78,52.189100068062544
+1,2,Plain alpha-beta,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",750,0,135,124.28870005533099
+1,2,Table,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",647,121,118,102.9301998205483
+1,2,Ordering,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",407,0,91,67.83189997076988
+2,0,Ordering,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",419,0,91,74.01099987328053
+2,0,Both,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",364,71,75,55.3103000856936
+2,0,Plain alpha-beta,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",731,0,157,125.77709974721074
+2,0,Table,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",649,135,129,92.95880002900958
+2,1,Both,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",364,71,75,49.793099984526634
+2,1,Plain alpha-beta,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",731,0,157,116.04460002854466
+2,1,Table,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",649,135,129,87.85200025886297
+2,1,Ordering,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",419,0,91,65.913500264287
+2,2,Plain alpha-beta,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",731,0,157,113.44789993017912
+2,2,Table,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",649,135,129,89.85209977254272
+2,2,Ordering,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",419,0,91,67.86279985681176
+2,2,Both,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",364,71,75,52.34260018914938
+3,0,Both,5,5,"Move(kind='pawn', row=6, col=4, orientation=None)",338,61,69,46.368599869310856
+3,0,Plain alpha-beta,5,5,"Move(kind='pawn', row=6, col=4, orientation=None)",999,0,136,169.72830006852746
+3,0,Table,5,5,"Move(kind='pawn', row=6, col=4, orientation=None)",839,183,116,120.07989967241883
+3,0,Ordering,5,5,"Move(kind='pawn', row=6, col=4, orientation=None)",394,0,83,62.50810017809272
+3,1,Plain alpha-beta,5,5,"Move(kind='pawn', row=6, col=4, orientation=None)",999,0,136,175.82069989293814
+3,1,Table,5,5,"Move(kind='pawn', row=6, col=4, orientation=None)",839,183,116,120.25699997320771
+3,1,Ordering,5,5,"Move(kind='pawn', row=6, col=4, orientation=None)",394,0,83,59.87760005518794
+3,1,Both,5,5,"Move(kind='pawn', row=6, col=4, orientation=None)",338,61,69,46.15590022876859
+3,2,Table,5,5,"Move(kind='pawn', row=6, col=4, orientation=None)",839,183,116,126.03410007432103
+3,2,Ordering,5,5,"Move(kind='pawn', row=6, col=4, orientation=None)",394,0,83,67.86869978532195
+3,2,Both,5,5,"Move(kind='pawn', row=6, col=4, orientation=None)",338,61,69,46.079599764198065
+3,2,Plain alpha-beta,5,5,"Move(kind='pawn', row=6, col=4, orientation=None)",999,0,136,191.75089988857508
+4,0,Plain alpha-beta,5,10,"Move(kind='pawn', row=2, col=5, orientation=None)",701,0,134,119.79159992188215
+4,0,Table,5,10,"Move(kind='pawn', row=2, col=5, orientation=None)",625,124,109,90.86110023781657
+4,0,Ordering,5,10,"Move(kind='pawn', row=2, col=5, orientation=None)",437,0,78,74.1576999425888
+4,0,Both,5,10,"Move(kind='pawn', row=2, col=5, orientation=None)",384,71,64,55.72109995409846
+4,1,Table,5,10,"Move(kind='pawn', row=2, col=5, orientation=None)",625,124,109,89.93240026757121
+4,1,Ordering,5,10,"Move(kind='pawn', row=2, col=5, orientation=None)",437,0,78,73.27640010043979
+4,1,Both,5,10,"Move(kind='pawn', row=2, col=5, orientation=None)",384,71,64,55.863500107079744
+4,1,Plain alpha-beta,5,10,"Move(kind='pawn', row=2, col=5, orientation=None)",701,0,134,122.50950001180172
+4,2,Ordering,5,10,"Move(kind='pawn', row=2, col=5, orientation=None)",437,0,78,75.74740005657077
+4,2,Both,5,10,"Move(kind='pawn', row=2, col=5, orientation=None)",384,71,64,54.20820042490959
+4,2,Plain alpha-beta,5,10,"Move(kind='pawn', row=2, col=5, orientation=None)",701,0,134,117.90239997208118
+4,2,Table,5,10,"Move(kind='pawn', row=2, col=5, orientation=None)",625,124,109,93.71839975938201
+5,0,Table,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",589,106,92,87.51179976388812
+5,0,Ordering,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",383,0,84,52.96229990199208
+5,0,Both,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",330,55,73,41.770000010728836
+5,0,Plain alpha-beta,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",668,0,97,121.12089991569519
+5,1,Ordering,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",383,0,84,52.85129975527525
+5,1,Both,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",330,55,73,40.59719992801547
+5,1,Plain alpha-beta,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",668,0,97,149.98239977285266
+5,1,Table,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",589,106,92,85.92360001057386
+5,2,Both,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",330,55,73,38.46690012142062
+5,2,Plain alpha-beta,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",668,0,97,115.97089981660247
+5,2,Table,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",589,106,92,83.65499973297119
+5,2,Ordering,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",383,0,84,63.231199979782104
+6,0,Ordering,5,8,"Move(kind='pawn', row=4, col=4, orientation=None)",527,0,95,74.59989981725812
+6,0,Both,5,8,"Move(kind='pawn', row=4, col=4, orientation=None)",493,67,87,62.88630003109574
+6,0,Plain alpha-beta,5,8,"Move(kind='pawn', row=4, col=4, orientation=None)",853,0,164,123.09830030426383
+6,0,Table,5,8,"Move(kind='pawn', row=4, col=4, orientation=None)",799,123,144,103.98470005020499
+6,1,Both,5,8,"Move(kind='pawn', row=4, col=4, orientation=None)",493,67,87,61.23630004003644
+6,1,Plain alpha-beta,5,8,"Move(kind='pawn', row=4, col=4, orientation=None)",853,0,164,125.8482001721859
+6,1,Table,5,8,"Move(kind='pawn', row=4, col=4, orientation=None)",799,123,144,101.96510003879666
+6,1,Ordering,5,8,"Move(kind='pawn', row=4, col=4, orientation=None)",527,0,95,70.56850008666515
+6,2,Plain alpha-beta,5,8,"Move(kind='pawn', row=4, col=4, orientation=None)",853,0,164,120.51310017704964
+6,2,Table,5,8,"Move(kind='pawn', row=4, col=4, orientation=None)",799,123,144,106.94450000301003
+6,2,Ordering,5,8,"Move(kind='pawn', row=4, col=4, orientation=None)",527,0,95,71.32049975916743
+6,2,Both,5,8,"Move(kind='pawn', row=4, col=4, orientation=None)",493,67,87,59.726300183683634
+7,0,Both,5,15,"Move(kind='pawn', row=3, col=4, orientation=None)",369,41,77,34.97599996626377
+7,0,Plain alpha-beta,5,15,"Move(kind='pawn', row=3, col=4, orientation=None)",691,0,101,91.57929988577962
+7,0,Table,5,15,"Move(kind='pawn', row=3, col=4, orientation=None)",645,82,93,81.93089999258518
+7,0,Ordering,5,15,"Move(kind='pawn', row=3, col=4, orientation=None)",392,0,84,38.50560029968619
+7,1,Plain alpha-beta,5,15,"Move(kind='pawn', row=3, col=4, orientation=None)",691,0,101,100.9280001744628
+7,1,Table,5,15,"Move(kind='pawn', row=3, col=4, orientation=None)",645,82,93,82.14279962703586
+7,1,Ordering,5,15,"Move(kind='pawn', row=3, col=4, orientation=None)",392,0,84,45.507899951189756
+7,1,Both,5,15,"Move(kind='pawn', row=3, col=4, orientation=None)",369,41,77,35.292900167405605
+7,2,Table,5,15,"Move(kind='pawn', row=3, col=4, orientation=None)",645,82,93,79.36460012570024
+7,2,Ordering,5,15,"Move(kind='pawn', row=3, col=4, orientation=None)",392,0,84,40.59790028259158
+7,2,Both,5,15,"Move(kind='pawn', row=3, col=4, orientation=None)",369,41,77,34.65020004659891
+7,2,Plain alpha-beta,5,15,"Move(kind='pawn', row=3, col=4, orientation=None)",691,0,101,93.24310021474957
+8,0,Plain alpha-beta,5,1,"Move(kind='pawn', row=5, col=4, orientation=None)",1076,0,211,104.997499845922
+8,0,Table,5,1,"Move(kind='pawn', row=5, col=4, orientation=None)",1028,109,196,101.88459977507591
+8,0,Ordering,5,1,"Move(kind='pawn', row=5, col=4, orientation=None)",515,0,113,43.16839994862676
+8,0,Both,5,1,"Move(kind='pawn', row=5, col=4, orientation=None)",479,58,102,44.86289992928505
+8,1,Table,5,1,"Move(kind='pawn', row=5, col=4, orientation=None)",1028,109,196,101.08270030468702
+8,1,Ordering,5,1,"Move(kind='pawn', row=5, col=4, orientation=None)",515,0,113,44.433200266212225
+8,1,Both,5,1,"Move(kind='pawn', row=5, col=4, orientation=None)",479,58,102,44.1123996861279
+8,1,Plain alpha-beta,5,1,"Move(kind='pawn', row=5, col=4, orientation=None)",1076,0,211,106.1752000823617
+8,2,Ordering,5,1,"Move(kind='pawn', row=5, col=4, orientation=None)",515,0,113,44.0098000690341
+8,2,Both,5,1,"Move(kind='pawn', row=5, col=4, orientation=None)",479,58,102,58.677200227975845
+8,2,Plain alpha-beta,5,1,"Move(kind='pawn', row=5, col=4, orientation=None)",1076,0,211,132.12160021066666
+8,2,Table,5,1,"Move(kind='pawn', row=5, col=4, orientation=None)",1028,109,196,111.36980028823018
+9,0,Table,5,18,"Move(kind='pawn', row=3, col=5, orientation=None)",675,73,100,85.5783000588417
+9,0,Ordering,5,18,"Move(kind='pawn', row=3, col=5, orientation=None)",403,0,85,44.272399973124266
+9,0,Both,5,18,"Move(kind='pawn', row=3, col=5, orientation=None)",377,37,78,38.52980025112629
+9,0,Plain alpha-beta,5,18,"Move(kind='pawn', row=3, col=5, orientation=None)",721,0,108,103.89809962362051
+9,1,Ordering,5,18,"Move(kind='pawn', row=3, col=5, orientation=None)",403,0,85,56.97159981355071
+9,1,Both,5,18,"Move(kind='pawn', row=3, col=5, orientation=None)",377,37,78,39.461299777030945
+9,1,Plain alpha-beta,5,18,"Move(kind='pawn', row=3, col=5, orientation=None)",721,0,108,101.33649967610836
+9,1,Table,5,18,"Move(kind='pawn', row=3, col=5, orientation=None)",675,73,100,85.22160025313497
+9,2,Both,5,18,"Move(kind='pawn', row=3, col=5, orientation=None)",377,37,78,38.678300101310015
+9,2,Plain alpha-beta,5,18,"Move(kind='pawn', row=3, col=5, orientation=None)",721,0,108,106.03910032659769
+9,2,Table,5,18,"Move(kind='pawn', row=3, col=5, orientation=None)",675,73,100,85.11990029364824
+9,2,Ordering,5,18,"Move(kind='pawn', row=3, col=5, orientation=None)",403,0,85,43.27449994161725
+10,0,Ordering,5,8,"Move(kind='pawn', row=5, col=3, orientation=None)",520,0,99,45.007199980318546
+10,0,Both,5,8,"Move(kind='pawn', row=5, col=3, orientation=None)",485,70,87,39.94060028344393
+10,0,Plain alpha-beta,5,8,"Move(kind='pawn', row=5, col=3, orientation=None)",1027,0,204,103.56650035828352
+10,0,Table,5,8,"Move(kind='pawn', row=5, col=3, orientation=None)",974,124,182,99.1189000196755
+10,1,Both,5,8,"Move(kind='pawn', row=5, col=3, orientation=None)",485,70,87,41.48040013387799
+10,1,Plain alpha-beta,5,8,"Move(kind='pawn', row=5, col=3, orientation=None)",1027,0,204,103.9994996972382
+10,1,Table,5,8,"Move(kind='pawn', row=5, col=3, orientation=None)",974,124,182,95.89509991928935
+10,1,Ordering,5,8,"Move(kind='pawn', row=5, col=3, orientation=None)",520,0,99,55.00399973243475
+10,2,Plain alpha-beta,5,8,"Move(kind='pawn', row=5, col=3, orientation=None)",1027,0,204,108.31080004572868
+10,2,Table,5,8,"Move(kind='pawn', row=5, col=3, orientation=None)",974,124,182,97.0675996504724
+10,2,Ordering,5,8,"Move(kind='pawn', row=5, col=3, orientation=None)",520,0,99,47.02869988977909
+10,2,Both,5,8,"Move(kind='pawn', row=5, col=3, orientation=None)",485,70,87,40.68210022523999
+11,0,Both,5,13,"Move(kind='pawn', row=1, col=4, orientation=None)",393,48,81,21.958999801427126
+11,0,Plain alpha-beta,5,13,"Move(kind='pawn', row=1, col=4, orientation=None)",1183,0,155,87.75840001180768
+11,0,Table,5,13,"Move(kind='pawn', row=1, col=4, orientation=None)",1044,160,138,75.81089995801449
+11,0,Ordering,5,13,"Move(kind='pawn', row=1, col=4, orientation=None)",408,0,93,22.491199895739555
+11,1,Plain alpha-beta,5,13,"Move(kind='pawn', row=1, col=4, orientation=None)",1183,0,155,86.27339964732528
+11,1,Table,5,13,"Move(kind='pawn', row=1, col=4, orientation=None)",1044,160,138,73.29280022531748
+11,1,Ordering,5,13,"Move(kind='pawn', row=1, col=4, orientation=None)",408,0,93,22.25619973614812
+11,1,Both,5,13,"Move(kind='pawn', row=1, col=4, orientation=None)",393,48,81,21.335700061172247
+11,2,Table,5,13,"Move(kind='pawn', row=1, col=4, orientation=None)",1044,160,138,72.10050011053681
+11,2,Ordering,5,13,"Move(kind='pawn', row=1, col=4, orientation=None)",408,0,93,23.034899961203337
+11,2,Both,5,13,"Move(kind='pawn', row=1, col=4, orientation=None)",393,48,81,21.692899987101555
+11,2,Plain alpha-beta,5,13,"Move(kind='pawn', row=1, col=4, orientation=None)",1183,0,155,86.79020032286644
+12,0,Plain alpha-beta,5,20,"Move(kind='pawn', row=1, col=4, orientation=None)",306,0,53,49.14599983021617
+12,0,Table,5,20,"Move(kind='pawn', row=1, col=4, orientation=None)",273,56,47,38.05510001257062
+12,0,Ordering,5,20,"Move(kind='pawn', row=1, col=4, orientation=None)",249,0,46,41.39559995383024
+12,0,Both,5,20,"Move(kind='pawn', row=1, col=4, orientation=None)",216,42,40,29.346399940550327
+12,1,Table,5,20,"Move(kind='pawn', row=1, col=4, orientation=None)",273,56,47,36.31669981405139
+12,1,Ordering,5,20,"Move(kind='pawn', row=1, col=4, orientation=None)",249,0,46,40.84899974986911
+12,1,Both,5,20,"Move(kind='pawn', row=1, col=4, orientation=None)",216,42,40,29.854800086468458
+12,1,Plain alpha-beta,5,20,"Move(kind='pawn', row=1, col=4, orientation=None)",306,0,53,50.0151002779603
+12,2,Ordering,5,20,"Move(kind='pawn', row=1, col=4, orientation=None)",249,0,46,44.81719993054867
+12,2,Both,5,20,"Move(kind='pawn', row=1, col=4, orientation=None)",216,42,40,29.211399611085653
+12,2,Plain alpha-beta,5,20,"Move(kind='pawn', row=1, col=4, orientation=None)",306,0,53,50.20500021055341
+12,2,Table,5,20,"Move(kind='pawn', row=1, col=4, orientation=None)",273,56,47,38.07260002940893
+13,0,Table,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",599,111,112,81.99150022119284
+13,0,Ordering,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",353,0,82,54.75910007953644
+13,0,Both,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",319,46,70,44.025699608027935
+13,0,Plain alpha-beta,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",692,0,131,112.91650030761957
+13,1,Ordering,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",353,0,82,54.48479996994138
+13,1,Both,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",319,46,70,44.31729996576905
+13,1,Plain alpha-beta,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",692,0,131,110.98439991474152
+13,1,Table,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",599,111,112,81.33410010486841
+13,2,Both,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",319,46,70,44.68390019610524
+13,2,Plain alpha-beta,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",692,0,131,112.99090040847659
+13,2,Table,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",599,111,112,86.82890003547072
+13,2,Ordering,5,0,"Move(kind='pawn', row=7, col=4, orientation=None)",353,0,82,56.97700008749962
+14,0,Ordering,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",502,0,105,80.0327998585999
+14,0,Both,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",439,78,88,61.61750014871359
+14,0,Plain alpha-beta,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",829,0,177,130.27709955349565
+14,0,Table,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",745,146,148,99.99589994549751
+14,1,Both,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",439,78,88,59.20149991288781
+14,1,Plain alpha-beta,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",829,0,177,133.62789992243052
+14,1,Table,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",745,146,148,100.42080003768206
+14,1,Ordering,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",502,0,105,79.42180009558797
+14,2,Plain alpha-beta,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",829,0,177,129.02630027383566
+14,2,Table,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",745,146,148,102.41780010983348
+14,2,Ordering,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",502,0,105,80.03020007163286
+14,2,Both,5,10,"Move(kind='pawn', row=2, col=4, orientation=None)",439,78,88,60.48410013318062
+15,0,Both,5,10,"Move(kind='pawn', row=6, col=4, orientation=None)",294,64,68,36.08920006081462
+15,0,Plain alpha-beta,5,10,"Move(kind='pawn', row=6, col=4, orientation=None)",684,0,93,117.44430009275675
+15,0,Table,5,10,"Move(kind='pawn', row=6, col=4, orientation=None)",565,114,79,80.16329957172275
+15,0,Ordering,5,10,"Move(kind='pawn', row=6, col=4, orientation=None)",343,0,82,47.80369997024536
+15,1,Plain alpha-beta,5,10,"Move(kind='pawn', row=6, col=4, orientation=None)",684,0,93,119.05229976400733
+15,1,Table,5,10,"Move(kind='pawn', row=6, col=4, orientation=None)",565,114,79,79.95729986578226
+15,1,Ordering,5,10,"Move(kind='pawn', row=6, col=4, orientation=None)",343,0,82,48.211699817329645
+15,1,Both,5,10,"Move(kind='pawn', row=6, col=4, orientation=None)",294,64,68,32.27469976991415
+15,2,Table,5,10,"Move(kind='pawn', row=6, col=4, orientation=None)",565,114,79,80.68139990791678
+15,2,Ordering,5,10,"Move(kind='pawn', row=6, col=4, orientation=None)",343,0,82,47.082699835300446
+15,2,Both,5,10,"Move(kind='pawn', row=6, col=4, orientation=None)",294,64,68,32.16200042515993
+15,2,Plain alpha-beta,5,10,"Move(kind='pawn', row=6, col=4, orientation=None)",684,0,93,121.41180038452148
+16,0,Plain alpha-beta,5,5,"Move(kind='pawn', row=3, col=4, orientation=None)",934,0,188,142.54509983584285
+16,0,Table,5,5,"Move(kind='pawn', row=3, col=4, orientation=None)",857,175,161,115.08839996531606
+16,0,Ordering,5,5,"Move(kind='pawn', row=3, col=4, orientation=None)",478,0,95,71.39129983261228
+16,0,Both,5,5,"Move(kind='pawn', row=3, col=4, orientation=None)",402,70,79,51.14769982174039
+16,1,Table,5,5,"Move(kind='pawn', row=3, col=4, orientation=None)",857,175,161,112.73920023813844
+16,1,Ordering,5,5,"Move(kind='pawn', row=3, col=4, orientation=None)",478,0,95,94.38470005989075
+16,1,Both,5,5,"Move(kind='pawn', row=3, col=4, orientation=None)",402,70,79,51.15519976243377
+16,1,Plain alpha-beta,5,5,"Move(kind='pawn', row=3, col=4, orientation=None)",934,0,188,151.79980034008622
+16,2,Ordering,5,5,"Move(kind='pawn', row=3, col=4, orientation=None)",478,0,95,71.1544998921454
+16,2,Both,5,5,"Move(kind='pawn', row=3, col=4, orientation=None)",402,70,79,52.53159999847412
+16,2,Plain alpha-beta,5,5,"Move(kind='pawn', row=3, col=4, orientation=None)",934,0,188,142.12909992784262
+16,2,Table,5,5,"Move(kind='pawn', row=3, col=4, orientation=None)",857,175,161,111.92870000377297
+17,0,Table,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",595,93,94,85.02699993550777
+17,0,Ordering,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",309,0,70,41.426700074225664
+17,0,Both,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",280,37,62,34.440800081938505
+17,0,Plain alpha-beta,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",667,0,102,112.70170006901026
+17,1,Ordering,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",309,0,70,42.60759986937046
+17,1,Both,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",280,37,62,35.50479980185628
+17,1,Plain alpha-beta,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",667,0,102,122.03910015523434
+17,1,Table,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",595,93,94,86.5993001498282
+17,2,Both,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",280,37,62,35.915599670261145
+17,2,Plain alpha-beta,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",667,0,102,109.45519991219044
+17,2,Table,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",595,93,94,87.23449986428022
+17,2,Ordering,5,10,"Move(kind='pawn', row=5, col=4, orientation=None)",309,0,70,44.68959989026189
+18,0,Ordering,5,7,"Move(kind='wall', row=4, col=3, orientation='H')",543,0,117,71.90249999985099
+18,0,Both,5,7,"Move(kind='wall', row=4, col=3, orientation='H')",507,61,105,61.94179970771074
+18,0,Plain alpha-beta,5,7,"Move(kind='wall', row=4, col=3, orientation='H')",1068,0,201,156.35169995948672
+18,0,Table,5,7,"Move(kind='wall', row=4, col=3, orientation='H')",1008,171,180,140.9096997231245
+18,1,Both,5,7,"Move(kind='wall', row=4, col=3, orientation='H')",507,61,105,62.14259983971715
+18,1,Plain alpha-beta,5,7,"Move(kind='wall', row=4, col=3, orientation='H')",1068,0,201,163.47539983689785
+18,1,Table,5,7,"Move(kind='wall', row=4, col=3, orientation='H')",1008,171,180,150.20970022305846
+18,1,Ordering,5,7,"Move(kind='wall', row=4, col=3, orientation='H')",543,0,117,81.88669988885522
+18,2,Plain alpha-beta,5,7,"Move(kind='wall', row=4, col=3, orientation='H')",1068,0,201,162.8356003202498
+18,2,Table,5,7,"Move(kind='wall', row=4, col=3, orientation='H')",1008,171,180,139.777900185436
+18,2,Ordering,5,7,"Move(kind='wall', row=4, col=3, orientation='H')",543,0,117,77.4920997209847
+18,2,Both,5,7,"Move(kind='wall', row=4, col=3, orientation='H')",507,61,105,63.69849992915988
+19,0,Both,5,13,"Move(kind='pawn', row=3, col=4, orientation=None)",344,38,76,32.885999884456396
+19,0,Plain alpha-beta,5,13,"Move(kind='pawn', row=3, col=4, orientation=None)",693,0,98,98.0706000700593
+19,0,Table,5,13,"Move(kind='pawn', row=3, col=4, orientation=None)",654,72,91,83.59659975394607
+19,0,Ordering,5,13,"Move(kind='pawn', row=3, col=4, orientation=None)",363,0,82,36.10010026022792
+19,1,Plain alpha-beta,5,13,"Move(kind='pawn', row=3, col=4, orientation=None)",693,0,98,98.36320020258427
+19,1,Table,5,13,"Move(kind='pawn', row=3, col=4, orientation=None)",654,72,91,88.59879989176989
+19,1,Ordering,5,13,"Move(kind='pawn', row=3, col=4, orientation=None)",363,0,82,43.02389966323972
+19,1,Both,5,13,"Move(kind='pawn', row=3, col=4, orientation=None)",344,38,76,36.671099718660116
+19,2,Table,5,13,"Move(kind='pawn', row=3, col=4, orientation=None)",654,72,91,86.74169983714819
+19,2,Ordering,5,13,"Move(kind='pawn', row=3, col=4, orientation=None)",363,0,82,37.19040006399155
+19,2,Both,5,13,"Move(kind='pawn', row=3, col=4, orientation=None)",344,38,76,35.27679992839694
+19,2,Plain alpha-beta,5,13,"Move(kind='pawn', row=3, col=4, orientation=None)",693,0,98,97.89759991690516
