@@ -7,15 +7,17 @@ contracts.py (with optional support for engine bonus APIs).
 
 from __future__ import annotations
 
+import json
 import queue
 import threading
 import tkinter as tk
-from tkinter import ttk
+from tkinter import filedialog, messagebox, ttk
 from typing import Callable, Optional
 
 from contracts import (
     BOARD_SIZE,
     HARD_AI_TIME_LIMIT_SEC,
+    INITIAL_WALLS,
     Difficulty,
     Move,
     Orientation,
@@ -83,6 +85,8 @@ class QuoridorGUI:
         self.mode_var = tk.StringVar(value="HvC")       # "HvH" or "HvC"
         self.level_var = tk.StringVar(value="hard")     # "easy", "medium", "hard"
         self.action_var = tk.StringVar(value="pawn")    # "pawn", "wall_H", "wall_V"
+        self.board_size_var = tk.IntVar(value=self._get_board_size())
+        self.initial_walls_var = tk.IntVar(value=self._get_initial_walls())
         self.status_var = tk.StringVar(value="Player 1 (Blue) to move.")
 
         self.ai_agent: Optional[QuoridorAIInterface] = None
@@ -119,6 +123,11 @@ class QuoridorGUI:
         if hasattr(self.engine, "get_board_size"):
             return int(self.engine.get_board_size())
         return BOARD_SIZE
+
+    def _get_initial_walls(self) -> int:
+        if hasattr(self.engine, "get_initial_walls"):
+            return int(self.engine.get_initial_walls())
+        return INITIAL_WALLS
 
     def _get_wall_grid_size(self) -> int:
         return self._get_board_size() - 1
@@ -344,10 +353,10 @@ class QuoridorGUI:
         self.p1_info.pack(fill="x")
 
     def _build_setup_card(self, parent: tk.Widget) -> None:
-        card = self._make_card(parent, "Game Mode & AI Level")
+        card = self._make_card(parent, "Setup & Custom Board")
 
         row1 = tk.Frame(card, bg=BG_CARD)
-        row1.pack(fill="x", pady=(0, 6))
+        row1.pack(fill="x", pady=(0, 5))
         ttk.Label(row1, text="Mode:", style="CardBody.TLabel", width=10).pack(side="left")
         self.mode_box = ttk.Combobox(
             row1,
@@ -360,7 +369,7 @@ class QuoridorGUI:
         self.mode_box.bind("<<ComboboxSelected>>", lambda _e: self._on_mode_or_level_change())
 
         row2 = tk.Frame(card, bg=BG_CARD)
-        row2.pack(fill="x")
+        row2.pack(fill="x", pady=(0, 5))
         ttk.Label(row2, text="AI Level:", style="CardBody.TLabel", width=10).pack(side="left")
         self.level_box = ttk.Combobox(
             row2,
@@ -371,6 +380,41 @@ class QuoridorGUI:
         )
         self.level_box.pack(side="right")
         self.level_box.bind("<<ComboboxSelected>>", lambda _e: self._on_mode_or_level_change())
+
+        # Bonus: Custom Board Size & Initial Wall Count
+        row3 = tk.Frame(card, bg=BG_CARD)
+        row3.pack(fill="x", pady=(2, 0))
+        ttk.Label(row3, text="Grid:", style="CardBody.TLabel").pack(side="left")
+        self.size_box = ttk.Combobox(
+            row3,
+            textvariable=self.board_size_var,
+            values=(5, 7, 9, 11),
+            width=4,
+            state="readonly",
+        )
+        self.size_box.pack(side="left", padx=(4, 8))
+
+        ttk.Label(row3, text="Walls:", style="CardBody.TLabel").pack(side="left")
+        self.walls_spin = ttk.Spinbox(
+            row3,
+            from_=0,
+            to=20,
+            textvariable=self.initial_walls_var,
+            width=4,
+        )
+        self.walls_spin.pack(side="left", padx=(4, 6))
+
+        self.apply_cfg_btn = ttk.Button(
+            row3,
+            text="Apply",
+            style="Secondary.TButton",
+            command=self._apply_custom_board,
+        )
+        self.apply_cfg_btn.pack(side="right")
+        if not hasattr(self.engine, "configure"):
+            self.size_box.configure(state="disabled")
+            self.walls_spin.configure(state="disabled")
+            self.apply_cfg_btn.configure(state="disabled")
 
     def _build_action_card(self, parent: tk.Widget) -> None:
         card = self._make_card(parent, "Turn Action")
@@ -405,13 +449,57 @@ class QuoridorGUI:
         ).pack(anchor="w", pady=(4, 0))
 
     def _build_controls_card(self, parent: tk.Widget) -> None:
-        card = self._make_card(parent, "Game Controls")
+        card = self._make_card(parent, "Controls & Bonus Actions")
+
         ttk.Button(
             card,
             text="Reset Game  [R]",
             style="Accent.TButton",
             command=self._reset_game,
-        ).pack(fill="x")
+        ).pack(fill="x", pady=(0, 6))
+
+        # Bonus: Undo & Redo
+        row_ur = tk.Frame(card, bg=BG_CARD)
+        row_ur.pack(fill="x", pady=(0, 5))
+        self.undo_btn = ttk.Button(
+            row_ur,
+            text="Undo  [Ctrl+Z]",
+            style="Secondary.TButton",
+            command=self._undo_move,
+        )
+        self.undo_btn.pack(side="left", fill="x", expand=True, padx=(0, 4))
+
+        self.redo_btn = ttk.Button(
+            row_ur,
+            text="Redo  [Ctrl+Y]",
+            style="Secondary.TButton",
+            command=self._redo_move,
+        )
+        self.redo_btn.pack(side="left", fill="x", expand=True, padx=(4, 0))
+
+        # Bonus: Save & Load JSON
+        row_sl = tk.Frame(card, bg=BG_CARD)
+        row_sl.pack(fill="x")
+        self.save_btn = ttk.Button(
+            row_sl,
+            text="Save  [Ctrl+S]",
+            style="Secondary.TButton",
+            command=self._save_game,
+        )
+        self.save_btn.pack(side="left", fill="x", expand=True, padx=(0, 4))
+
+        self.load_btn = ttk.Button(
+            row_sl,
+            text="Load  [Ctrl+O]",
+            style="Secondary.TButton",
+            command=self._load_game,
+        )
+        self.load_btn.pack(side="left", fill="x", expand=True, padx=(4, 0))
+
+        if not hasattr(self.engine, "save_game"):
+            self.save_btn.configure(state="disabled")
+        if not hasattr(self.engine, "load_game"):
+            self.load_btn.configure(state="disabled")
 
     def _build_telemetry_card(self, parent: tk.Widget) -> None:
         card = self._make_card(parent, "AI Search Telemetry")
@@ -436,7 +524,7 @@ class QuoridorGUI:
 
         self.move_listbox = tk.Listbox(
             list_wrap,
-            height=6,
+            height=4,
             width=28,
             bg=BG_PANEL,
             fg=TEXT_PRIMARY,
@@ -451,14 +539,29 @@ class QuoridorGUI:
         scroll.pack(side="right", fill="y")
 
     def _bind_shortcuts(self) -> None:
-        self.root.bind("<Key-p>", lambda _e: self._set_action("pawn"))
-        self.root.bind("<Key-P>", lambda _e: self._set_action("pawn"))
-        self.root.bind("<Key-h>", lambda _e: self._set_action("wall_H"))
-        self.root.bind("<Key-H>", lambda _e: self._set_action("wall_H"))
-        self.root.bind("<Key-v>", lambda _e: self._set_action("wall_V"))
-        self.root.bind("<Key-V>", lambda _e: self._set_action("wall_V"))
-        self.root.bind("<Key-r>", lambda _e: self._reset_game())
-        self.root.bind("<Key-R>", lambda _e: self._reset_game())
+        def guard(fn: Callable[[], None]):
+            def handler(event: tk.Event) -> None:
+                if isinstance(event.widget, (tk.Entry, ttk.Entry, tk.Spinbox, ttk.Spinbox)):
+                    return
+                fn()
+            return handler
+
+        self.root.bind("<Key-p>", guard(lambda: self._set_action("pawn")))
+        self.root.bind("<Key-P>", guard(lambda: self._set_action("pawn")))
+        self.root.bind("<Key-h>", guard(lambda: self._set_action("wall_H")))
+        self.root.bind("<Key-H>", guard(lambda: self._set_action("wall_H")))
+        self.root.bind("<Key-v>", guard(lambda: self._set_action("wall_V")))
+        self.root.bind("<Key-V>", guard(lambda: self._set_action("wall_V")))
+        self.root.bind("<Key-r>", guard(self._reset_game))
+        self.root.bind("<Key-R>", guard(self._reset_game))
+        self.root.bind("<Control-z>", lambda _e: self._undo_move())
+        self.root.bind("<Control-Z>", lambda _e: self._undo_move())
+        self.root.bind("<Control-y>", lambda _e: self._redo_move())
+        self.root.bind("<Control-Y>", lambda _e: self._redo_move())
+        self.root.bind("<Control-s>", lambda _e: self._save_game())
+        self.root.bind("<Control-S>", lambda _e: self._save_game())
+        self.root.bind("<Control-o>", lambda _e: self._load_game())
+        self.root.bind("<Control-O>", lambda _e: self._load_game())
 
     def _set_action(self, action: str) -> None:
         self.action_var.set(action)
@@ -512,6 +615,190 @@ class QuoridorGUI:
         self._move_log.clear()
         self.move_listbox.delete(0, "end")
 
+    def _sync_move_log_from_engine(self) -> None:
+        """Rebuild the visible move log from engine history after Undo, Redo, or Load."""
+        self._clear_move_log()
+        self._last_move = None
+        history = getattr(self.engine, "_history", None)
+        if not history:
+            return
+        for idx, item in enumerate(history):
+            move = item[0]
+            mover = idx % 2
+            entry = f"{idx + 1:02d}. {self._format_move(mover, move)}"
+            self._move_log.append(entry)
+            self.move_listbox.insert("end", entry)
+            self._last_move = move
+        self.move_listbox.see("end")
+
+    def _update_bonus_buttons(self) -> None:
+        can_undo = (
+            not self.ai_thinking
+            and hasattr(self.engine, "can_undo")
+            and bool(self.engine.can_undo())
+        )
+        can_redo = (
+            not self.ai_thinking
+            and hasattr(self.engine, "can_redo")
+            and bool(self.engine.can_redo())
+        )
+        self.undo_btn.configure(state="normal" if can_undo else "disabled")
+        self.redo_btn.configure(state="normal" if can_redo else "disabled")
+
+    # ------------------------------------------------------------------
+    # Bonus Actions: Custom Board, Undo/Redo, Save/Load
+    # ------------------------------------------------------------------
+    def _apply_custom_board(self) -> None:
+        if not hasattr(self.engine, "configure"):
+            return
+        try:
+            size = int(self.board_size_var.get())
+            walls = int(self.initial_walls_var.get())
+        except (ValueError, tk.TclError):
+            self._set_status("Invalid board size or wall count.", STATUS_ERROR)
+            return
+
+        if size < 3 or size > 15 or walls < 0 or walls > 20:
+            self._set_status("Grid must be 3..15 and walls must be 0..20.", STATUS_ERROR)
+            return
+
+        self._cancel_pending_ai()
+        self.engine.configure(size, walls)
+        self._hover_wall = None
+        self._hover_cell = None
+        self._last_move = None
+        self._wall_validity_cache.clear()
+        self._clear_move_log()
+        self._init_ai_if_needed()
+        self._set_status(
+            f"Configured {size}x{size} board with {walls} walls per player!",
+            STATUS_INFO,
+        )
+        self._redraw()
+
+    def _undo_move(self) -> None:
+        if self.ai_thinking or not hasattr(self.engine, "undo"):
+            return
+        if not self.engine.undo():
+            self._set_status("Nothing to undo.", STATUS_ERROR)
+            return
+
+        # In HvC mode, if we undid the AI's reply and it's now Player 1's turn,
+        # undo one more step so the human gets their own turn back.
+        if (
+            self.mode_var.get() == "HvC"
+            and self.engine.get_current_player() == 1
+            and hasattr(self.engine, "can_undo")
+            and self.engine.can_undo()
+        ):
+            self.engine.undo()
+
+        self._hover_wall = None
+        self._hover_cell = None
+        self._wall_validity_cache.clear()
+        self._sync_move_log_from_engine()
+        p = self.engine.get_current_player()
+        self._set_status(f"Undid move. {self._player_name(p)} to move.", STATUS_INFO)
+        self._redraw()
+
+    def _redo_move(self) -> None:
+        if self.ai_thinking or not hasattr(self.engine, "redo"):
+            return
+        if not self.engine.redo():
+            self._set_status("Nothing to redo.", STATUS_ERROR)
+            return
+
+        # In HvC mode, step past the AI's redone reply as well if available.
+        if (
+            self.mode_var.get() == "HvC"
+            and not self.engine.is_game_over()
+            and self.engine.get_current_player() == 1
+            and hasattr(self.engine, "can_redo")
+            and self.engine.can_redo()
+        ):
+            self.engine.redo()
+
+        self._hover_wall = None
+        self._hover_cell = None
+        self._wall_validity_cache.clear()
+        self._sync_move_log_from_engine()
+
+        winner = self.engine.get_winner()
+        if winner is not None:
+            self._set_status(f"Redid move. Game Over! {self._player_name(winner)} wins!", STATUS_WIN)
+        else:
+            p = self.engine.get_current_player()
+            self._set_status(f"Redid move. {self._player_name(p)} to move.", STATUS_INFO)
+        self._redraw()
+
+    def _save_game(self, filepath: Optional[str] = None) -> None:
+        if self.ai_thinking or not hasattr(self.engine, "save_game"):
+            return
+        if filepath is None:
+            filepath = filedialog.asksaveasfilename(
+                title="Save Quoridor Game",
+                defaultextension=".json",
+                filetypes=[("Quoridor Save Files", "*.json"), ("All Files", "*.*")],
+            )
+        if not filepath:
+            return
+        try:
+            self.engine.save_game(filepath)
+            self._set_status(f"Game saved to {filepath}", STATUS_WIN)
+        except OSError as exc:
+            self._set_status(f"Failed to save game: {exc}", STATUS_ERROR)
+            messagebox.showerror("Save Error", f"Could not save game:\n{exc}")
+
+    def _load_game(self, filepath: Optional[str] = None) -> None:
+        if not hasattr(self.engine, "load_game"):
+            return
+        if filepath is None:
+            filepath = filedialog.askopenfilename(
+                title="Load Quoridor Game",
+                filetypes=[("Quoridor Save Files", "*.json"), ("All Files", "*.*")],
+            )
+        if not filepath:
+            return
+        try:
+            self._cancel_pending_ai()
+            self.engine.load_game(filepath)
+        except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
+            self._set_status(f"Invalid save file: {exc}", STATUS_ERROR)
+            messagebox.showerror("Load Error", f"Could not load save file:\n{exc}")
+            return
+
+        self.board_size_var.set(self._get_board_size())
+        self.initial_walls_var.set(self._get_initial_walls())
+        self._hover_wall = None
+        self._hover_cell = None
+        self._wall_validity_cache.clear()
+        self._init_ai_if_needed()
+        self._sync_move_log_from_engine()
+
+        winner = self.engine.get_winner()
+        if winner is not None:
+            self._set_status(
+                f"Loaded game ({self._get_board_size()}x{self._get_board_size()}). "
+                f"Winner: {self._player_name(winner)}!",
+                STATUS_WIN,
+            )
+        else:
+            p = self.engine.get_current_player()
+            self._set_status(
+                f"Loaded game ({self._get_board_size()}x{self._get_board_size()}). "
+                f"{self._player_name(p)} to move.",
+                STATUS_INFO,
+            )
+        self._redraw()
+
+        # If loading a HvC game where it's the Computer's turn, resume AI automatically
+        if (
+            self.mode_var.get() == "HvC"
+            and not self.engine.is_game_over()
+            and self.engine.get_current_player() == 1
+        ):
+            self._start_ai_turn()
+
     def _is_wall_valid_cached(self, r: int, c: int, orient: Orientation) -> bool:
         turn = self.engine.get_snapshot().turn_count
         key = (r, c, orient, turn)
@@ -553,6 +840,7 @@ class QuoridorGUI:
         n = self._get_board_size()
 
         self._update_scoreboard(snap)
+        self._update_bonus_buttons()
 
         # Draw column (A..I) and row (1..N) labels
         for i in range(n):
