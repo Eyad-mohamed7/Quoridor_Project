@@ -45,6 +45,11 @@ PAWN_P1_LIGHT = "#FB7185"
 
 WALL_PLACED = "#F59E0B"
 WALL_BORDER = "#B45309"
+WALL_LAST = "#FDE047"
+WALL_PREVIEW_OK = "#10B981"
+WALL_PREVIEW_BAD = "#EF4444"
+CELL_HOVER = "#6EE7B7"
+LAST_PAWN_RING = "#FACC15"
 
 STATUS_INFO = "#38BDF8"
 STATUS_ERROR = "#F87171"
@@ -79,6 +84,13 @@ class QuoridorGUI:
         self.ai_agent: Optional[QuoridorAIInterface] = None
         self.ai_thinking: bool = False
 
+        # Hover preview & move history state
+        self._hover_wall: Optional[tuple[int, int, Orientation]] = None
+        self._hover_cell: Optional[tuple[int, int]] = None
+        self._wall_validity_cache: dict[tuple[int, int, Orientation, int], bool] = {}
+        self._last_move: Optional[Move] = None
+        self._move_log: list[str] = []
+
         # Dynamic board geometry (updated whenever board size changes)
         self.cell_size = 54
         self.gap_size = 10
@@ -87,6 +99,7 @@ class QuoridorGUI:
 
         self._configure_styles()
         self._build_layout()
+        self._bind_shortcuts()
         self._init_ai_if_needed()
         self._redraw()
 
@@ -226,6 +239,9 @@ class QuoridorGUI:
         )
         self.canvas.pack()
         self.canvas.bind("<Button-1>", self._on_canvas_click)
+        self.canvas.bind("<Button-3>", self._on_right_click)
+        self.canvas.bind("<Motion>", self._on_canvas_motion)
+        self.canvas.bind("<Leave>", self._on_canvas_leave)
 
         # Status bar directly beneath board
         status_box = tk.Frame(
@@ -257,6 +273,7 @@ class QuoridorGUI:
         self._build_setup_card(self.sidebar)
         self._build_action_card(self.sidebar)
         self._build_controls_card(self.sidebar)
+        self._build_log_card(self.sidebar)
 
     def _make_card(self, parent: tk.Widget, title: str) -> tk.Frame:
         outer = tk.Frame(
@@ -349,37 +366,82 @@ class QuoridorGUI:
         card = self._make_card(parent, "Turn Action")
         ttk.Radiobutton(
             card,
-            text="Move Pawn",
+            text="Move Pawn  [P]",
             variable=self.action_var,
             value="pawn",
             style="Card.TRadiobutton",
-            command=self._redraw,
+            command=self._on_action_change,
         ).pack(anchor="w", pady=1)
         ttk.Radiobutton(
             card,
-            text="Place Horizontal Wall (H)",
+            text="Place Horizontal Wall  [H]",
             variable=self.action_var,
             value="wall_H",
             style="Card.TRadiobutton",
-            command=self._redraw,
+            command=self._on_action_change,
         ).pack(anchor="w", pady=1)
         ttk.Radiobutton(
             card,
-            text="Place Vertical Wall (V)",
+            text="Place Vertical Wall  [V]",
             variable=self.action_var,
             value="wall_V",
             style="Card.TRadiobutton",
-            command=self._redraw,
+            command=self._on_action_change,
         ).pack(anchor="w", pady=1)
+        ttk.Label(
+            card,
+            text="Tip: Right-click board to toggle H / V wall.",
+            style="CardMuted.TLabel",
+        ).pack(anchor="w", pady=(4, 0))
 
     def _build_controls_card(self, parent: tk.Widget) -> None:
         card = self._make_card(parent, "Game Controls")
         ttk.Button(
             card,
-            text="Reset Game",
+            text="Reset Game  [R]",
             style="Accent.TButton",
             command=self._reset_game,
         ).pack(fill="x")
+
+    def _build_log_card(self, parent: tk.Widget) -> None:
+        card = self._make_card(parent, "Move Log")
+        list_wrap = tk.Frame(card, bg=BG_PANEL)
+        list_wrap.pack(fill="both", expand=True)
+
+        self.move_listbox = tk.Listbox(
+            list_wrap,
+            height=6,
+            width=28,
+            bg=BG_PANEL,
+            fg=TEXT_PRIMARY,
+            selectbackground="#334155",
+            highlightthickness=0,
+            bd=0,
+            font=("Consolas", 9),
+        )
+        scroll = ttk.Scrollbar(list_wrap, orient="vertical", command=self.move_listbox.yview)
+        self.move_listbox.configure(yscrollcommand=scroll.set)
+        self.move_listbox.pack(side="left", fill="both", expand=True)
+        scroll.pack(side="right", fill="y")
+
+    def _bind_shortcuts(self) -> None:
+        self.root.bind("<Key-p>", lambda _e: self._set_action("pawn"))
+        self.root.bind("<Key-P>", lambda _e: self._set_action("pawn"))
+        self.root.bind("<Key-h>", lambda _e: self._set_action("wall_H"))
+        self.root.bind("<Key-H>", lambda _e: self._set_action("wall_H"))
+        self.root.bind("<Key-v>", lambda _e: self._set_action("wall_V"))
+        self.root.bind("<Key-V>", lambda _e: self._set_action("wall_V"))
+        self.root.bind("<Key-r>", lambda _e: self._reset_game())
+        self.root.bind("<Key-R>", lambda _e: self._reset_game())
+
+    def _set_action(self, action: str) -> None:
+        self.action_var.set(action)
+        self._on_action_change()
+
+    def _on_action_change(self) -> None:
+        self._hover_wall = None
+        self._hover_cell = None
+        self._redraw()
 
     # ------------------------------------------------------------------
     # State & AI Lifecycle
@@ -406,9 +468,41 @@ class QuoridorGUI:
             return f"Computer ({self.level_var.get().title()})"
         return "Player 2 (Coral)"
 
+    def _format_move(self, player: int, move: Move) -> str:
+        who = "P1" if player == 0 else ("AI" if self.mode_var.get() == "HvC" else "P2")
+        col_ch = chr(ord("A") + move.col)
+        if move.kind == "pawn":
+            return f"{who} -> {col_ch}{move.row + 1}"
+        return f"{who} -> {move.orientation}-Wall ({col_ch}{move.row + 1})"
+
+    def _append_move_log(self, player: int, move: Move) -> None:
+        turn_num = self.engine.get_snapshot().turn_count
+        entry = f"{turn_num:02d}. {self._format_move(player, move)}"
+        self._move_log.append(entry)
+        self.move_listbox.insert("end", entry)
+        self.move_listbox.see("end")
+
+    def _clear_move_log(self) -> None:
+        self._move_log.clear()
+        self.move_listbox.delete(0, "end")
+
+    def _is_wall_valid_cached(self, r: int, c: int, orient: Orientation) -> bool:
+        turn = self.engine.get_snapshot().turn_count
+        key = (r, c, orient, turn)
+        if key not in self._wall_validity_cache:
+            if len(self._wall_validity_cache) > 256:
+                self._wall_validity_cache.clear()
+            self._wall_validity_cache[key] = self.engine.is_valid_move(Move.wall(r, c, orient))
+        return self._wall_validity_cache[key]
+
     def _reset_game(self) -> None:
         self.engine.reset()
         self.ai_thinking = False
+        self._hover_wall = None
+        self._hover_cell = None
+        self._last_move = None
+        self._wall_validity_cache.clear()
+        self._clear_move_log()
         self._init_ai_if_needed()
         self._set_status("New game started! Player 1 (Blue) to move.", STATUS_INFO)
         self._redraw()
@@ -458,7 +552,7 @@ class QuoridorGUI:
             for c in range(n):
                 x1, y1, x2, y2 = self._cell_bounds(r, c)
                 if (r, c) in legal_pawn_targets:
-                    fill = CELL_LEGAL
+                    fill = CELL_HOVER if self._hover_cell == (r, c) else CELL_LEGAL
                 elif r == 0:
                     fill = CELL_GOAL_P1
                 elif r == n - 1:
@@ -479,9 +573,44 @@ class QuoridorGUI:
                         fill="#059669", outline="#FFFFFF", width=1,
                     )
 
-        # Draw placed walls
+        # Draw placed walls (highlight the most recently placed wall)
+        last_wall_tuple = (
+            (self._last_move.row, self._last_move.col, self._last_move.orientation)
+            if self._last_move is not None and self._last_move.kind == "wall"
+            else None
+        )
         for wr, wc, orient in snap.placed_walls:
-            self._draw_wall(wr, wc, orient, fill=WALL_PLACED, outline=WALL_BORDER)
+            if (wr, wc, orient) == last_wall_tuple:
+                self._draw_wall(wr, wc, orient, fill=WALL_LAST, outline=WALL_BORDER)
+            else:
+                self._draw_wall(wr, wc, orient, fill=WALL_PLACED, outline=WALL_BORDER)
+
+        # Draw live wall hover preview (green if legal, red if illegal)
+        if (
+            self._hover_wall is not None
+            and not self.engine.is_game_over()
+            and not self.ai_thinking
+            and is_human_turn
+            and self.action_var.get() in ("wall_H", "wall_V")
+        ):
+            hr, hc, horient = self._hover_wall
+            ok = self._is_wall_valid_cached(hr, hc, horient)
+            self._draw_wall(
+                hr,
+                hc,
+                horient,
+                fill=WALL_PREVIEW_OK if ok else WALL_PREVIEW_BAD,
+                outline="#FFFFFF" if ok else "#7F1D1D",
+                stipple="gray50",
+            )
+
+        # Highlight last pawn move destination
+        if self._last_move is not None and self._last_move.kind == "pawn":
+            lx1, ly1, lx2, ly2 = self._cell_bounds(self._last_move.row, self._last_move.col)
+            self.canvas.create_rectangle(
+                lx1 + 2, ly1 + 2, lx2 - 2, ly2 - 2,
+                outline=LAST_PAWN_RING, width=2,
+            )
 
         # Draw pawns
         pawn_specs = (
@@ -601,6 +730,44 @@ class QuoridorGUI:
         col = max(0, min(col, wg - 1))
         return row, col
 
+    def _on_right_click(self, event: tk.Event) -> None:
+        """Toggle between horizontal and vertical wall placement on right-click."""
+        if self.action_var.get() == "wall_H":
+            self.action_var.set("wall_V")
+        elif self.action_var.get() == "wall_V":
+            self.action_var.set("wall_H")
+        else:
+            self.action_var.set("wall_H")
+        self._on_canvas_motion(event)
+
+    def _on_canvas_motion(self, event: tk.Event) -> None:
+        if self.engine.is_game_over() or self.ai_thinking:
+            return
+        if self.mode_var.get() == "HvC" and self.engine.get_current_player() == 1:
+            return
+
+        action = self.action_var.get()
+        if action in ("wall_H", "wall_V"):
+            orient: Orientation = "H" if action == "wall_H" else "V"
+            slot = self._pixel_to_wall_slot(event.x, event.y, orient)
+            new_hover = (slot[0], slot[1], orient) if slot is not None else None
+            if new_hover != self._hover_wall or self._hover_cell is not None:
+                self._hover_wall = new_hover
+                self._hover_cell = None
+                self._redraw()
+        else:
+            cell = self._pixel_to_cell(event.x, event.y)
+            if cell != self._hover_cell or self._hover_wall is not None:
+                self._hover_cell = cell
+                self._hover_wall = None
+                self._redraw()
+
+    def _on_canvas_leave(self, _event: tk.Event) -> None:
+        if self._hover_wall is not None or self._hover_cell is not None:
+            self._hover_wall = None
+            self._hover_cell = None
+            self._redraw()
+
     def _on_canvas_click(self, event: tk.Event) -> None:
         if self.engine.is_game_over() or self.ai_thinking:
             return
@@ -620,10 +787,16 @@ class QuoridorGUI:
             if slot is not None:
                 move = Move.wall(slot[0], slot[1], orient)
 
+        mover = self.engine.get_current_player()
         if move is None or not self.engine.apply_move(move):
             self._report_invalid_move(action)
             return
 
+        self._last_move = move
+        self._hover_wall = None
+        self._hover_cell = None
+        self._wall_validity_cache.clear()
+        self._append_move_log(mover, move)
         self._after_move_update()
 
     def _report_invalid_move(self, action: str) -> None:
@@ -662,8 +835,12 @@ class QuoridorGUI:
     def _run_ai_turn(self) -> None:
         if self.ai_agent is None:
             self.ai_agent = self.ai_factory(self.level_var.get())  # type: ignore[arg-type]
+        mover = self.engine.get_current_player()
         move, stats = self.ai_agent.choose_move(self.engine)
         self.engine.apply_move(move)
+        self._last_move = move
+        self._wall_validity_cache.clear()
+        self._append_move_log(mover, move)
         self.ai_thinking = False
         self._redraw()
 
