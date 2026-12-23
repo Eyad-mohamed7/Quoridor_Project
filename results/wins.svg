@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="310" viewBox="0 0 700 310" font-family="Arial" fill="#193049">
+<rect width="100%" height="100%" fill="#f6f9fc"/>
+<text x="22" y="32" font-size="21" font-weight="bold">Win rate of the first named agent (%)</text>
+<text x="22" y="55" font-size="14">Engine: real</text>
+<text x="22" y="92">Medium vs Easy</text>
+<rect x="225" y="75" width="370" height="22" fill="#dfe8ef"/>
+<rect x="225" y="75" width="355.2" height="22" fill="#087b77"/>
+<text x="615" y="92">96.00</text>
+<text x="22" y="136">Hard vs Easy</text>
+<rect x="225" y="119" width="370" height="22" fill="#dfe8ef"/>
+<rect x="225" y="119" width="340.4" height="22" fill="#087b77"/>
+<text x="615" y="136">92.00</text>
+<text x="22" y="180">Hard vs Medium</text>
+<rect x="225" y="163" width="370" height="22" fill="#dfe8ef"/>
+<rect x="225" y="163" width="207.2" height="22" fill="#087b77"/>
+<text x="615" y="180">56.00</text>
+<text x="22" y="224">Hard vs Random</text>
+<rect x="225" y="207" width="370" height="22" fill="#dfe8ef"/>
+<rect x="225" y="207" width="370.0" height="22" fill="#087b77"/>
+<text x="615" y="224">100.00</text>
+<text x="22" y="268">Hard vs Greedy</text>
+<rect x="225" y="251" width="370" height="22" fill="#dfe8ef"/>
+<rect x="225" y="251" width="355.2" height="22" fill="#087b77"/>
+<text x="615" y="268">96.00</text>
+</svg>

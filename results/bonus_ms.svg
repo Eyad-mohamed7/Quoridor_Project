@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="266" viewBox="0 0 700 266" font-family="Arial" fill="#193049">
+<rect width="100%" height="100%" fill="#f6f9fc"/>
+<text x="22" y="32" font-size="21" font-weight="bold">Mean search time (ms) at depth 5</text>
+<text x="22" y="55" font-size="14">Engine: real</text>
+<text x="22" y="92">Plain alpha-beta</text>
+<rect x="225" y="75" width="370" height="22" fill="#dfe8ef"/>
+<rect x="225" y="75" width="370.0" height="22" fill="#087b77"/>
+<text x="615" y="92">114.89</text>
+<text x="22" y="136">Table</text>
+<rect x="225" y="119" width="370" height="22" fill="#dfe8ef"/>
+<rect x="225" y="119" width="293.1730437721125" height="22" fill="#087b77"/>
+<text x="615" y="136">91.04</text>
+<text x="22" y="180">Ordering</text>
+<rect x="225" y="163" width="370" height="22" fill="#dfe8ef"/>
+<rect x="225" y="163" width="182.4873055543726" height="22" fill="#087b77"/>
+<text x="615" y="180">56.67</text>
+<text x="22" y="224">Both</text>
+<rect x="225" y="207" width="370" height="22" fill="#dfe8ef"/>
+<rect x="225" y="207" width="142.92956347592988" height="22" fill="#087b77"/>
+<text x="615" y="224">44.38</text>
+</svg>
