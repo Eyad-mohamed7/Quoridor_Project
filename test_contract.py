@@ -32,8 +32,8 @@ def get_engine():
 
 def get_ai(level: str):
     if USE_REAL_AI:
-        from ai import create_ai
-        return create_ai(level)  # type: ignore[arg-type]
+        from main import QuoridorAIAdapter
+        return QuoridorAIAdapter(level)  # type: ignore[arg-type]
     return StubQuoridorAI(level=level)
 
 
