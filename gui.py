@@ -7,17 +7,21 @@ contracts.py (with optional support for engine bonus APIs).
 
 from __future__ import annotations
 
+import queue
+import threading
 import tkinter as tk
 from tkinter import ttk
 from typing import Callable, Optional
 
 from contracts import (
     BOARD_SIZE,
+    HARD_AI_TIME_LIMIT_SEC,
     Difficulty,
     Move,
     Orientation,
     QuoridorAIInterface,
     QuoridorEngineInterface,
+    SearchStats,
 )
 
 # Color palette — modern dark slate studio theme
@@ -83,6 +87,11 @@ class QuoridorGUI:
 
         self.ai_agent: Optional[QuoridorAIInterface] = None
         self.ai_thinking: bool = False
+        self._ai_request_id: int = 0
+        self._ai_queue: queue.Queue[
+            tuple[int, Optional[Move], Optional[SearchStats], int, int, Optional[Exception]]
+        ] = queue.Queue()
+        self.telemetry_var = tk.StringVar(value="AI idle — waiting for HvC move.")
 
         # Hover preview & move history state
         self._hover_wall: Optional[tuple[int, int, Orientation]] = None
@@ -273,6 +282,7 @@ class QuoridorGUI:
         self._build_setup_card(self.sidebar)
         self._build_action_card(self.sidebar)
         self._build_controls_card(self.sidebar)
+        self._build_telemetry_card(self.sidebar)
         self._build_log_card(self.sidebar)
 
     def _make_card(self, parent: tk.Widget, title: str) -> tk.Frame:
@@ -403,6 +413,22 @@ class QuoridorGUI:
             command=self._reset_game,
         ).pack(fill="x")
 
+    def _build_telemetry_card(self, parent: tk.Widget) -> None:
+        card = self._make_card(parent, "AI Search Telemetry")
+        self.telemetry_label = tk.Label(
+            card,
+            textvariable=self.telemetry_var,
+            bg=BG_PANEL,
+            fg=TEXT_PRIMARY,
+            font=("Consolas", 8),
+            justify="left",
+            anchor="w",
+            padx=8,
+            pady=6,
+            width=30,
+        )
+        self.telemetry_label.pack(fill="x")
+
     def _build_log_card(self, parent: tk.Widget) -> None:
         card = self._make_card(parent, "Move Log")
         list_wrap = tk.Frame(card, bg=BG_PANEL)
@@ -495,15 +521,23 @@ class QuoridorGUI:
             self._wall_validity_cache[key] = self.engine.is_valid_move(Move.wall(r, c, orient))
         return self._wall_validity_cache[key]
 
-    def _reset_game(self) -> None:
-        self.engine.reset()
+    def _cancel_pending_ai(self) -> None:
+        """Invalidate any in-flight background AI computation."""
+        self._ai_request_id += 1
         self.ai_thinking = False
+
+    def _reset_game(self) -> None:
+        self._cancel_pending_ai()
+        self.engine.reset()
         self._hover_wall = None
         self._hover_cell = None
         self._last_move = None
         self._wall_validity_cache.clear()
         self._clear_move_log()
         self._init_ai_if_needed()
+        self.telemetry_var.set(
+            "AI ready." if self.mode_var.get() == "HvC" else "Human vs Human mode."
+        )
         self._set_status("New game started! Player 1 (Blue) to move.", STATUS_INFO)
         self._redraw()
 
@@ -823,27 +857,89 @@ class QuoridorGUI:
             return
 
         if self.mode_var.get() == "HvC" and self.engine.get_current_player() == 1:
-            self.ai_thinking = True
-            self._set_status(
-                f"Computer ({self.level_var.get().title()}) is thinking...", STATUS_INFO
-            )
-            self.root.after(80, self._run_ai_turn)
+            self._start_ai_turn()
         else:
             p = self.engine.get_current_player()
             self._set_status(f"{self._player_name(p)} to move.", STATUS_INFO)
 
-    def _run_ai_turn(self) -> None:
+    def _start_ai_turn(self) -> None:
         if self.ai_agent is None:
             self.ai_agent = self.ai_factory(self.level_var.get())  # type: ignore[arg-type]
+
+        self._ai_request_id += 1
+        req_id = self._ai_request_id
+        self.ai_thinking = True
+        self._set_status(
+            f"Computer ({self.level_var.get().title()}) is thinking...", STATUS_INFO
+        )
+        self.telemetry_var.set(f"Searching ({self.level_var.get().title()})...")
+        self._redraw()
+
+        # Run AI on a cloned board inside a daemon worker thread so UI stays responsive.
+        # Results are passed back via a thread-safe Queue polled on the Tk main thread.
+        board_copy = self.engine.clone()
+        agent = self.ai_agent
+
+        def worker() -> None:
+            try:
+                move, stats = agent.choose_move(board_copy)
+                hits = int(getattr(agent, "last_hits", 0))
+                cutoffs = int(getattr(agent, "last_cutoffs", 0))
+                self._ai_queue.put((req_id, move, stats, hits, cutoffs, None))
+            except Exception as exc:
+                self._ai_queue.put((req_id, None, None, 0, 0, exc))
+
+        threading.Thread(target=worker, daemon=True).start()
+        self.root.after(25, self._poll_ai_queue)
+
+    def _poll_ai_queue(self) -> None:
+        try:
+            while True:
+                item = self._ai_queue.get_nowait()
+                self._finish_ai_turn(*item)
+        except queue.Empty:
+            pass
+
+        if self.ai_thinking:
+            self.root.after(25, self._poll_ai_queue)
+
+    def _finish_ai_turn(
+        self,
+        req_id: int,
+        move: Optional[Move],
+        stats: Optional[SearchStats],
+        hits: int,
+        cutoffs: int,
+        error: Optional[Exception],
+    ) -> None:
+        # Discard stale result if user reset/undid/loaded while AI was searching
+        if req_id != self._ai_request_id:
+            return
+
+        self.ai_thinking = False
+        if error is not None or move is None or stats is None:
+            self._set_status(f"AI error: {error}", STATUS_ERROR)
+            self._redraw()
+            return
+
         mover = self.engine.get_current_player()
-        move, stats = self.ai_agent.choose_move(self.engine)
-        self.engine.apply_move(move)
+        if not self.engine.apply_move(move):
+            self._set_status(f"AI returned illegal move: {move}", STATUS_ERROR)
+            self._redraw()
+            return
+
         self._last_move = move
         self._wall_validity_cache.clear()
         self._append_move_log(mover, move)
-        self.ai_thinking = False
-        self._redraw()
 
+        extra = f"\nTT hits: {hits}  |  Cutoffs: {cutoffs}" if (hits or cutoffs) else ""
+        self.telemetry_var.set(
+            f"Algo: {stats.algorithm}\n"
+            f"Depth: {stats.depth_reached}  |  Nodes: {stats.nodes_explored:,}\n"
+            f"Time: {stats.elapsed_sec:.3f}s / {HARD_AI_TIME_LIMIT_SEC:.1f}s{extra}"
+        )
+
+        self._redraw()
         winner = self.engine.get_winner()
         if winner is not None:
             self._set_status(
@@ -852,9 +948,9 @@ class QuoridorGUI:
                 STATUS_WIN,
             )
         else:
+            desc = self._format_move(mover, move)
             self._set_status(
-                f"Computer played {move.kind} ({move.row},{move.col}) in {stats.elapsed_sec:.2f}s "
-                f"[depth {stats.depth_reached}, nodes {stats.nodes_explored}]. Your turn!",
+                f"Computer played {desc} in {stats.elapsed_sec:.2f}s. Your turn!",
                 STATUS_INFO,
             )
 
