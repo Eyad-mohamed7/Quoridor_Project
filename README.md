@@ -4,7 +4,7 @@ A complete two-player implementation of the strategy board game **Quoridor** bui
 
 ## Demo Video
 
-> **Demo Video Link:** `[INSERT_YOUTUBE_OR_GOOGLE_DRIVE_LINK_HERE]` *(3–5 minutes: UI overview, Human vs Human, Human vs Computer across Easy/Medium/Hard, and Bonus features)*
+> **Demo Video Link:** `https://drive.google.com/drive/folders/1C-S0iWEv1KSUe_m3pz5My1VFn9uPwEfb?usp=sharing` *( UI overview, Human vs Human, Human vs Computer across Easy/Medium/Hard, and Bonus features)*
 
 ---
 
