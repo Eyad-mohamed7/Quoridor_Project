@@ -40,8 +40,8 @@ TEXT_ACCENT = "#38BDF8"
 CELL_DEFAULT = "#E8EEF5"
 CELL_ALT = "#DFE7F0"
 CELL_LEGAL = "#A7F3D0"
-CELL_GOAL_P0 = "#DBEAFE"
-CELL_GOAL_P1 = "#FFE4E6"
+CELL_GOAL_P0 = "#BFDBFE"
+CELL_GOAL_P1 = "#FECDD3"
 CELL_OUTLINE = "#94A3B8"
 
 PAWN_P0 = "#2563EB"       # Royal Blue (starts top, goes down)
@@ -65,8 +65,8 @@ STATUS_WIN = "#34D399"
 class QuoridorGUI:
     """Interactive Quoridor GUI communicating through contracts.py."""
 
-    TARGET_BOARD_PX = 580
-    MARGIN = 32
+    TARGET_BOARD_PX = 620
+    MARGIN = 30
 
     def __init__(
         self,
@@ -300,11 +300,11 @@ class QuoridorGUI:
             bg=BG_CARD,
             highlightbackground=BORDER_SUBTLE,
             highlightthickness=1,
-            padx=12,
-            pady=10,
+            padx=10,
+            pady=7,
         )
-        outer.pack(fill="x", pady=(0, 10))
-        ttk.Label(outer, text=title.upper(), style="CardTitle.TLabel").pack(anchor="w", pady=(0, 6))
+        outer.pack(fill="x", pady=(0, 7))
+        ttk.Label(outer, text=title.upper(), style="CardTitle.TLabel").pack(anchor="w", pady=(0, 4))
         return outer
 
     def _build_scoreboard_card(self, parent: tk.Widget) -> None:
@@ -670,6 +670,9 @@ class QuoridorGUI:
         self._wall_validity_cache.clear()
         self._clear_move_log()
         self._init_ai_if_needed()
+        self.telemetry_var.set(
+            "AI ready." if self.mode_var.get() == "HvC" else "Human vs Human mode."
+        )
         self._set_status(
             f"Configured {size}x{size} board with {walls} walls per player!",
             STATUS_INFO,
